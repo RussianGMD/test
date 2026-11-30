@@ -30,7 +30,50 @@ local httpRequestFn = (type(request) == "function" and request)
 	or nil
 
 local Nexora = {
-	Version = "1.2.0",
+	Version = "1.3.0",
+	Icons = {
+		house_black_theme = "rbxassetid://104337517590581",
+		house_white_theme = "rbxassetid://105243785110860",
+		world_black_theme = "rbxassetid://84674195257688",
+		world_white_theme = "rbxassetid://137881026694764",
+		swords_black_theme = "rbxassetid://87294026925283",
+		swords_white_theme = "rbxassetid://103090963828150",
+		target_black_theme = "rbxassetid://76401263368749",
+		target_white_theme = "rbxassetid://139883012651021",
+		restart_black_theme = "rbxassetid://84982421427531",
+		restart_white_theme = "rbxassetid://83912215942914",
+		settings_black_theme = "rbxassetid://123363763036779",
+		settings_white_theme = "rbxassetid://125137415657582",
+		player_black_theme = "rbxassetid://77418915769511",
+		player_white_theme = "rbxassetid://135709653667741",
+		game_black_theme = "rbxassetid://75608999382430",
+		game_white_theme = "rbxassetid://89795345290970",
+		eyes_black_theme = "rbxassetid://113746309321655",
+		eyes_white_theme = "rbxassetid://84542019905640",
+		folder_black_theme = "rbxassetid://94044828422454",
+		folder_white_theme = "rbxassetid://100883553662698",
+		chat_black_theme = "rbxassetid://86923861571680",
+		chat_white_theme = "rbxassetid://84868828305056",
+		colors_black_theme = "rbxassetid://103871299038512",
+		colors_white_theme = "rbxassetid://104845453027951",
+		ball_black_theme = "rbxassetid://79175868303209",
+		ball_white_theme = "rbxassetid://99280286291284",
+	},
+	IconSets = {
+		house = { Dark = "rbxassetid://104337517590581", Light = "rbxassetid://105243785110860" },
+		world = { Dark = "rbxassetid://84674195257688", Light = "rbxassetid://137881026694764" },
+		swords = { Dark = "rbxassetid://87294026925283", Light = "rbxassetid://103090963828150" },
+		target = { Dark = "rbxassetid://76401263368749", Light = "rbxassetid://139883012651021" },
+		restart = { Dark = "rbxassetid://84982421427531", Light = "rbxassetid://83912215942914" },
+		settings = { Dark = "rbxassetid://123363763036779", Light = "rbxassetid://125137415657582" },
+		player = { Dark = "rbxassetid://77418915769511", Light = "rbxassetid://135709653667741" },
+		game = { Dark = "rbxassetid://75608999382430", Light = "rbxassetid://89795345290970" },
+		eyes = { Dark = "rbxassetid://113746309321655", Light = "rbxassetid://84542019905640" },
+		folder = { Dark = "rbxassetid://94044828422454", Light = "rbxassetid://100883553662698" },
+		chat = { Dark = "rbxassetid://86923861571680", Light = "rbxassetid://84868828305056" },
+		colors = { Dark = "rbxassetid://103871299038512", Light = "rbxassetid://104845453027951" },
+		ball = { Dark = "rbxassetid://79175868303209", Light = "rbxassetid://99280286291284" },
+	},
 	Themes = {
 		Obsidian = {
 			Background = Color3.fromRGB(0, 0, 0),
@@ -154,6 +197,75 @@ local function tween(inst, duration, props, style, direction)
 	local t = TweenService:Create(inst, info, props)
 	t:Play()
 	return t
+end
+
+local function isLightTheme(theme)
+	local bg = theme and theme.Background
+	if typeof(bg) ~= "Color3" then
+		return false
+	end
+	local lum = 0.299 * bg.R + 0.587 * bg.G + 0.114 * bg.B
+	return lum > 0.5
+end
+
+local function normalizeAssetId(val)
+	if type(val) == "number" then
+		return "rbxassetid://" .. tostring(math.floor(val))
+	end
+	if type(val) ~= "string" then
+		return ""
+	end
+	local trimmed = val:gsub("^%s+", ""):gsub("%s+$", "")
+	if trimmed == "" then
+		return ""
+	end
+	if trimmed:match("^%d+$") then
+		return "rbxassetid://" .. trimmed
+	end
+	if trimmed:match("^rbxassetid://") or trimmed:match("^rbxthumb://") or trimmed:match("^http") then
+		return trimmed
+	end
+	return ""
+end
+
+function Nexora:ResolveIcon(iconRef, theme)
+	if iconRef == nil or iconRef == "" then
+		return ""
+	end
+	local light = isLightTheme(theme or self.Themes.Obsidian)
+	if type(iconRef) == "table" then
+		local picked = light and (iconRef.Light or iconRef.White or iconRef.Dark or iconRef.Black)
+			or (iconRef.Dark or iconRef.Black or iconRef.Light or iconRef.White)
+		return normalizeAssetId(picked)
+	end
+	if type(iconRef) == "number" then
+		return normalizeAssetId(iconRef)
+	end
+	if type(iconRef) == "string" then
+		local trimmed = iconRef:gsub("^%s+", ""):gsub("%s+$", "")
+		if trimmed == "" then
+			return ""
+		end
+		if self.Icons[trimmed] then
+			return self.Icons[trimmed]
+		end
+		local lower = string.lower(trimmed)
+		if self.IconSets[lower] then
+			return light and self.IconSets[lower].Light or self.IconSets[lower].Dark
+		end
+		return normalizeAssetId(trimmed)
+	end
+	return ""
+end
+
+local function normalizeResetMode(mode)
+	local m = string.lower(tostring(mode or "icon"))
+	if m == "text" then
+		return "Text"
+	elseif m == "both" then
+		return "Both"
+	end
+	return "Icon"
 end
 
 local function makeVectorChevron(parent, color, sizePx, rot)
@@ -491,7 +603,8 @@ end
 function Nexora:CreateWindow(options)
 	options = options or {}
 	local titleText = options.Title or "Nexora"
-	local subtitleText = options.Subtitle or "UI Library"
+	local subtitleText = options.Subtitle or ""
+	local initialIcon = options.Icon or options.Logo or ""
 	local initialThemeName = options.Theme or "Obsidian"
 	local initialTabPos = options.TabPosition or "Left"
 	local initialControlStyle = options.WindowControls or "Windows 11"
@@ -501,6 +614,14 @@ function Nexora:CreateWindow(options)
 	local configFolder = options.ConfigFolder or "NexoraConfigs"
 	local keySystemEnabled = options.KeySystem == true
 	local keySettings = options.KeySettings or {}
+
+	local resetCfg = {}
+	if type(options.ResetButton) == "table" then
+		resetCfg = options.ResetButton
+	elseif options.ResetButton == true then
+		resetCfg = { Enabled = true }
+	end
+	local initialResetStyle = normalizeResetMode(options.ResetStyle or resetCfg.Mode or "Icon")
 
 	local guiParent = getGuiParent()
 	local existing = guiParent:FindFirstChild("NexoraUI_Root")
@@ -523,6 +644,7 @@ function Nexora:CreateWindow(options)
 		Theme = {},
 		TabPosition = initialTabPos,
 		ControlStyle = initialControlStyle,
+		ResetStyle = initialResetStyle,
 		ConfigFolder = configFolder,
 		ToggleKey = toggleKey,
 		IsOpen = false,
@@ -532,6 +654,8 @@ function Nexora:CreateWindow(options)
 		_connections = {},
 		_themeBindings = {},
 		_themeListeners = {},
+		_iconBindings = {},
+		_resetControllers = {},
 		_activeTab = nil,
 		_activeKeybinds = {},
 		_listeningKeybind = false,
@@ -576,6 +700,33 @@ function Nexora:CreateWindow(options)
 		table.insert(Window._themeListeners, fn)
 	end
 
+	-- tracks themed icon references so dark and light variants swap automatically on theme change
+	local function bindIcon(imageLabel, iconRef, onUpdate)
+		local entry = {
+			Image = imageLabel,
+			Ref = iconRef,
+			OnUpdate = onUpdate,
+		}
+		local function refresh()
+			if not entry.Image or not entry.Image.Parent then
+				return
+			end
+			local resolved = Nexora:ResolveIcon(entry.Ref, Window.Theme)
+			local hasImg = resolved ~= ""
+			entry.Image.Image = resolved
+			entry.Image.Visible = hasImg
+			if entry.OnUpdate then
+				entry.OnUpdate(hasImg, resolved)
+			end
+		end
+		refresh()
+		table.insert(Window._iconBindings, entry)
+		return function(newRef)
+			entry.Ref = newRef
+			refresh()
+		end
+	end
+
 	local NotifyHolder = create("Frame", {
 		Name = "Notifications",
 		AnchorPoint = Vector2.new(1, 1),
@@ -617,7 +768,6 @@ function Nexora:CreateWindow(options)
 
 		notifyOrder += 1
 
-		-- wrapper holds layout height while inner card slides horizontally
 		local wrapper = create("Frame", {
 			Name = "NotifyWrapper",
 			Size = UDim2.new(1, 0, 0, 0),
@@ -701,7 +851,6 @@ function Nexora:CreateWindow(options)
 			}), { TextColor3 = "SubText" })
 		end
 
-		-- inset rounded progress track so it stays cleanly inside card corners
 		local progressBg = bindTheme(create("Frame", {
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, 10, 1, -5),
@@ -844,32 +993,65 @@ function Nexora:CreateWindow(options)
 		Parent = TopBar,
 	}), { BackgroundColor3 = "Border" })
 
+	-- editable brand block that supports custom hub text, subtitle badge and id based icon
 	local BrandHolder = create("Frame", {
 		Name = "BrandHolder",
 		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(14, 0),
-		Size = UDim2.new(1, -140, 1, 0),
+		Size = UDim2.new(0, 0, 1, 0),
+		AutomaticSize = Enum.AutomaticSize.X,
 		Parent = TopBar,
-	}, {
-		create("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			VerticalAlignment = Enum.VerticalAlignment.Center,
-			SortOrder = Enum.SortOrder.LayoutOrder,
-			Padding = UDim.new(0, 8),
-		}),
 	})
 
-	bindTheme(create("Frame", {
-		Name = "BrandDot",
-		Size = UDim2.fromOffset(8, 8),
-		BorderSizePixel = 0,
+	local BrandLayout = create("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		HorizontalAlignment = Enum.HorizontalAlignment.Left,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 8),
+		Parent = BrandHolder,
+	})
+
+	local BrandIconWrap = create("Frame", {
+		Name = "BrandIconWrap",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(10, 20),
 		LayoutOrder = 1,
 		Parent = BrandHolder,
+	})
+
+	local BrandDot = bindTheme(create("Frame", {
+		Name = "BrandDot",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(8, 8),
+		BorderSizePixel = 0,
+		Parent = BrandIconWrap,
 	}, {
 		create("UICorner", { CornerRadius = UDim.new(1, 0) }),
 	}), { BackgroundColor3 = "Accent" })
 
-	bindTheme(create("TextLabel", {
+	local BrandIcon = create("ImageLabel", {
+		Name = "BrandIcon",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(20, 20),
+		BackgroundTransparency = 1,
+		ScaleType = Enum.ScaleType.Fit,
+		ImageColor3 = Color3.fromRGB(255, 255, 255),
+		Visible = false,
+		Parent = BrandIconWrap,
+	}, {
+		create("UICorner", { CornerRadius = UDim.new(0, 5) }),
+	})
+
+	local setBrandIconRef = bindIcon(BrandIcon, initialIcon, function(hasImg)
+		BrandDot.Visible = not hasImg
+		BrandIconWrap.Size = hasImg and UDim2.fromOffset(20, 20) or UDim2.fromOffset(10, 20)
+	end)
+
+	local BrandTitle = bindTheme(create("TextLabel", {
+		Name = "BrandTitle",
 		BackgroundTransparency = 1,
 		Size = UDim2.new(0, 0, 0, 20),
 		AutomaticSize = Enum.AutomaticSize.X,
@@ -880,37 +1062,171 @@ function Nexora:CreateWindow(options)
 		Parent = BrandHolder,
 	}), { TextColor3 = "Text" })
 
-	if subtitleText and subtitleText ~= "" then
-		local badge = bindTheme(create("Frame", {
-			Size = UDim2.new(0, 0, 0, 20),
-			AutomaticSize = Enum.AutomaticSize.X,
-			BorderSizePixel = 0,
-			LayoutOrder = 3,
-			Parent = BrandHolder,
-		}, {
-			create("UICorner", { CornerRadius = UDim.new(0, 6) }),
-			create("UIPadding", {
-				PaddingLeft = UDim.new(0, 7),
-				PaddingRight = UDim.new(0, 7),
-			}),
-		}), { BackgroundColor3 = "Element" })
+	local BrandBadge = bindTheme(create("Frame", {
+		Name = "BrandBadge",
+		Size = UDim2.new(0, 0, 0, 20),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BorderSizePixel = 0,
+		Visible = subtitleText ~= "",
+		LayoutOrder = 3,
+		Parent = BrandHolder,
+	}, {
+		create("UICorner", { CornerRadius = UDim.new(0, 6) }),
+		create("UIPadding", {
+			PaddingLeft = UDim.new(0, 7),
+			PaddingRight = UDim.new(0, 7),
+		}),
+	}), { BackgroundColor3 = "Element" })
 
-		bindTheme(create("UIStroke", {
-			Thickness = 1,
-			Transparency = 0.45,
-			Parent = badge,
-		}), { Color = "Border" })
+	bindTheme(create("UIStroke", {
+		Thickness = 1,
+		Transparency = 0.45,
+		Parent = BrandBadge,
+	}), { Color = "Border" })
 
-		bindTheme(create("TextLabel", {
-			BackgroundTransparency = 1,
-			Size = UDim2.new(0, 0, 1, 0),
-			AutomaticSize = Enum.AutomaticSize.X,
-			Font = Enum.Font.GothamMedium,
-			Text = subtitleText,
-			TextSize = 10,
-			Parent = badge,
-		}), { TextColor3 = "SubText" })
+	local BrandSubtitle = bindTheme(create("TextLabel", {
+		Name = "BrandSubtitle",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(0, 0, 1, 0),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Font = Enum.Font.GothamMedium,
+		Text = subtitleText,
+		TextSize = 10,
+		Parent = BrandBadge,
+	}), { TextColor3 = "SubText" })
+
+	function Window:SetTitle(newTitle)
+		BrandTitle.Text = tostring(newTitle or "Nexora")
 	end
+
+	function Window:SetSubtitle(newSubtitle)
+		local txt = tostring(newSubtitle or "")
+		BrandSubtitle.Text = txt
+		BrandBadge.Visible = txt ~= ""
+	end
+
+	function Window:SetIcon(iconRef)
+		setBrandIconRef(iconRef)
+	end
+
+	function Window:SetHeader(cfg)
+		cfg = cfg or {}
+		if cfg.Title ~= nil then
+			self:SetTitle(cfg.Title)
+		end
+		if cfg.Subtitle ~= nil then
+			self:SetSubtitle(cfg.Subtitle)
+		end
+		if cfg.Icon ~= nil or cfg.Logo ~= nil then
+			self:SetIcon(cfg.Icon ~= nil and cfg.Icon or cfg.Logo)
+		end
+	end
+
+	-- optional topbar reset button supporting icon, text or both modes
+	local topResetEnabled = resetCfg.Enabled == true
+	local topResetCallback = resetCfg.Callback
+	local topResetMode = normalizeResetMode(resetCfg.Mode or initialResetStyle)
+	local topResetTextVal = resetCfg.Text or "Reset"
+
+	local TopResetBtn = bindTheme(create("TextButton", {
+		Name = "TopResetButton",
+		Text = "",
+		AutoButtonColor = false,
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -134, 0.5, 0),
+		Size = UDim2.fromOffset(28, 26),
+		BorderSizePixel = 0,
+		Visible = topResetEnabled,
+		Parent = TopBar,
+	}, {
+		create("UICorner", { CornerRadius = UDim.new(0, 7) }),
+	}), { BackgroundColor3 = "Element" })
+
+	local topResetStroke = bindTheme(create("UIStroke", {
+		Thickness = 1,
+		Transparency = 0.45,
+		Parent = TopResetBtn,
+	}), { Color = "Border" })
+
+	local topResetInner = create("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		Parent = TopResetBtn,
+	}, {
+		create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 5),
+		}),
+	})
+
+	local topResetIcon = create("ImageLabel", {
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(14, 14),
+		ScaleType = Enum.ScaleType.Fit,
+		ImageColor3 = Color3.fromRGB(255, 255, 255),
+		LayoutOrder = 1,
+		Parent = topResetInner,
+	})
+
+	local setTopResetIconRef = bindIcon(topResetIcon, resetCfg.Icon or "restart")
+
+	local topResetLabel = bindTheme(create("TextLabel", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(0, 0, 0, 14),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Font = Enum.Font.GothamMedium,
+		Text = topResetTextVal,
+		TextSize = 11,
+		LayoutOrder = 2,
+		Parent = topResetInner,
+	}), { TextColor3 = "Text" })
+
+	local function applyTopResetVisual(mode)
+		topResetMode = normalizeResetMode(mode)
+		if topResetMode == "Text" then
+			topResetIcon.Visible = false
+			topResetLabel.Visible = true
+			TopResetBtn.Size = UDim2.fromOffset(math.max(54, #topResetLabel.Text * 7 + 18), 26)
+		elseif topResetMode == "Both" then
+			topResetIcon.Visible = topResetIcon.Image ~= ""
+			topResetLabel.Visible = true
+			TopResetBtn.Size = UDim2.fromOffset(math.max(72, #topResetLabel.Text * 7 + 34), 26)
+		else
+			topResetIcon.Visible = topResetIcon.Image ~= ""
+			topResetLabel.Visible = false
+			TopResetBtn.Size = UDim2.fromOffset(28, 26)
+		end
+	end
+
+	applyTopResetVisual(topResetMode)
+
+	table.insert(Window._resetControllers, {
+		Sync = resetCfg.SyncStyle ~= false,
+		SetMode = applyTopResetVisual,
+	})
+
+	TopResetBtn.MouseEnter:Connect(function()
+		tween(TopResetBtn, 0.14, { BackgroundColor3 = Window.Theme.ElementHover })
+		tween(topResetStroke, 0.14, { Color = Window.Theme.Accent, Transparency = 0.2 })
+	end)
+	TopResetBtn.MouseLeave:Connect(function()
+		tween(TopResetBtn, 0.14, { BackgroundColor3 = Window.Theme.Element })
+		tween(topResetStroke, 0.14, { Color = Window.Theme.Border, Transparency = 0.45 })
+	end)
+	TopResetBtn.MouseButton1Click:Connect(function()
+		if topResetIcon.Visible then
+			topResetIcon.Rotation = 0
+			tween(topResetIcon, 0.42, { Rotation = -360 }, Enum.EasingStyle.Quint)
+		end
+		if type(topResetCallback) == "function" then
+			task.spawn(topResetCallback)
+		else
+			Window:Notify({ Title = "Reset", Content = "Reset action triggered.", Type = "Info", Duration = 2 })
+		end
+	end)
 
 	-- windows 11 vector window controls on right side of top bar
 	local WinControls = create("Frame", {
@@ -1161,25 +1477,73 @@ function Nexora:CreateWindow(options)
 	table.insert(macGlyphs, macPlusH)
 	table.insert(macGlyphs, macPlusV)
 
+	-- aligns brand and top reset button with the active tab panel corner without overlapping window controls
+	local function updateTopBarLayout(instant)
+		local isMac = (Window.ControlStyle == "macOS")
+		local tabOnRight = (Window.TabPosition == "Right")
+		local dur = instant and 0 or 0.22
+
+		if tabOnRight then
+			BrandHolder.AnchorPoint = Vector2.new(1, 0)
+			BrandLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+			local brandX = isMac and -14 or -136
+			tween(BrandHolder, dur, { Position = UDim2.new(1, brandX, 0, 0) })
+
+			TopResetBtn.AnchorPoint = Vector2.new(0, 0.5)
+			local resetX = isMac and 82 or 14
+			tween(TopResetBtn, dur, { Position = UDim2.new(0, resetX, 0.5, 0) })
+		else
+			BrandHolder.AnchorPoint = Vector2.new(0, 0)
+			BrandLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+			local brandX = isMac and 82 or 14
+			tween(BrandHolder, dur, { Position = UDim2.new(0, brandX, 0, 0) })
+
+			TopResetBtn.AnchorPoint = Vector2.new(1, 0.5)
+			local resetX = isMac and -14 or -134
+			tween(TopResetBtn, dur, { Position = UDim2.new(1, resetX, 0.5, 0) })
+		end
+	end
+
+	function Window:SetResetButton(cfg)
+		cfg = cfg or {}
+		if cfg.Enabled ~= nil then
+			topResetEnabled = cfg.Enabled == true
+			TopResetBtn.Visible = topResetEnabled
+		end
+		if cfg.Callback ~= nil then
+			topResetCallback = cfg.Callback
+		end
+		if cfg.Text ~= nil then
+			topResetLabel.Text = tostring(cfg.Text)
+		end
+		if cfg.Icon ~= nil then
+			setTopResetIconRef(cfg.Icon)
+		end
+		if cfg.Mode ~= nil then
+			applyTopResetVisual(cfg.Mode)
+		else
+			applyTopResetVisual(topResetMode)
+		end
+		updateTopBarLayout(true)
+	end
+
+	function Window:SetResetStyle(mode)
+		local normalized = normalizeResetMode(mode)
+		self.ResetStyle = normalized
+		for _, entry in ipairs(self._resetControllers) do
+			if entry.Sync then
+				entry.SetMode(normalized)
+			end
+		end
+	end
+
 	function Window:SetControlStyle(style, instant)
 		local normalized = (string.lower(tostring(style or "")) == "macos") and "macOS" or "Windows 11"
 		self.ControlStyle = normalized
 		local isMac = (normalized == "macOS")
 		WinControls.Visible = not isMac
 		MacControls.Visible = isMac
-
-		local dur = instant and 0 or 0.22
-		if isMac then
-			tween(BrandHolder, dur, {
-				Position = UDim2.fromOffset(82, 0),
-				Size = UDim2.new(1, -96, 1, 0),
-			})
-		else
-			tween(BrandHolder, dur, {
-				Position = UDim2.fromOffset(14, 0),
-				Size = UDim2.new(1, -140, 1, 0),
-			})
-		end
+		updateTopBarLayout(instant)
 	end
 
 	Window:SetControlStyle(initialControlStyle, true)
@@ -1507,6 +1871,8 @@ function Nexora:CreateWindow(options)
 		for _, tab in ipairs(self.Tabs) do
 			updateTabButtonLayout(tab, isHorizontal)
 		end
+
+		updateTopBarLayout(instant)
 	end
 
 	Window:SetTabPosition(initialTabPos, true)
@@ -1528,6 +1894,21 @@ function Nexora:CreateWindow(options)
 					end
 				end
 				tween(entry.Instance, 0.24, goal)
+			end
+		end
+
+		for i = #self._iconBindings, 1, -1 do
+			local entry = self._iconBindings[i]
+			if not entry.Image or not entry.Image.Parent then
+				table.remove(self._iconBindings, i)
+			else
+				local imgId = Nexora:ResolveIcon(entry.Ref, resolved)
+				local hasImg = imgId ~= ""
+				entry.Image.Image = imgId
+				entry.Image.Visible = hasImg
+				if entry.OnUpdate then
+					entry.OnUpdate(hasImg, imgId)
+				end
 			end
 		end
 
@@ -1616,6 +1997,7 @@ function Nexora:CreateWindow(options)
 				theme = self.ThemeName,
 				tabPosition = self.TabPosition,
 				controlStyle = self.ControlStyle,
+				resetStyle = self.ResetStyle,
 			},
 			flags = {},
 		}
@@ -1658,6 +2040,9 @@ function Nexora:CreateWindow(options)
 			end
 			if data.__meta.controlStyle then
 				self:SetControlStyle(data.__meta.controlStyle)
+			end
+			if data.__meta.resetStyle then
+				self:SetResetStyle(data.__meta.resetStyle)
 			end
 		end
 		local flagsData = data.flags or data
@@ -1739,7 +2124,7 @@ function Nexora:CreateWindow(options)
 				tween(tab._button, 0.2, { BackgroundColor3 = self.Theme.Element, BackgroundTransparency = 0 })
 				tween(tab._stroke, 0.2, { Transparency = 0.35 })
 				tween(tab._label, 0.2, { TextColor3 = self.Theme.Text })
-				tween(tab._icon, 0.2, { ImageColor3 = self.Theme.Accent })
+				tween(tab._icon, 0.2, { ImageTransparency = 0 })
 				tween(tab._iconDot, 0.2, { BackgroundColor3 = self.Theme.Accent, BackgroundTransparency = 0.1 })
 				if isHorizontal then
 					tween(tab._indicator, 0.24, { Size = UDim2.new(0.55, 0, 0, 2.5) })
@@ -1751,7 +2136,7 @@ function Nexora:CreateWindow(options)
 				tween(tab._button, 0.2, { BackgroundColor3 = self.Theme.Sidebar, BackgroundTransparency = 1 })
 				tween(tab._stroke, 0.2, { Transparency = 1 })
 				tween(tab._label, 0.2, { TextColor3 = self.Theme.SubText })
-				tween(tab._icon, 0.2, { ImageColor3 = self.Theme.SubText })
+				tween(tab._icon, 0.2, { ImageTransparency = 0.35 })
 				tween(tab._iconDot, 0.2, { BackgroundColor3 = self.Theme.SubText, BackgroundTransparency = 0.55 })
 				if isHorizontal then
 					tween(tab._indicator, 0.18, { Size = UDim2.new(0, 0, 0, 2.5) })
@@ -1773,9 +2158,6 @@ function Nexora:CreateWindow(options)
 			tween(tab._stroke, 0.2, { Color = theme.Border })
 			tween(tab._label, 0.2, {
 				TextColor3 = active and theme.Text or theme.SubText,
-			})
-			tween(tab._icon, 0.2, {
-				ImageColor3 = active and theme.Accent or theme.SubText,
 			})
 			tween(tab._iconDot, 0.2, {
 				BackgroundColor3 = active and theme.Accent or theme.SubText,
@@ -1811,7 +2193,6 @@ function Nexora:CreateWindow(options)
 			Parent = tabBtn,
 		})
 
-		-- indicator stays outside inner padding so it never overlaps the icon slot or text
 		local indicator = bindTheme(create("Frame", {
 			Name = "Indicator",
 			AnchorPoint = Vector2.new(0, 0.5),
@@ -1844,7 +2225,6 @@ function Nexora:CreateWindow(options)
 			Parent = inner,
 		})
 
-		-- fixed icon slot shifts tab labels cleanly so icons drop in without layout jump
 		local iconSlot = create("Frame", {
 			Name = "IconSlot",
 			BackgroundTransparency = 1,
@@ -1853,17 +2233,16 @@ function Nexora:CreateWindow(options)
 			Parent = inner,
 		})
 
-		local hasIcon = type(tabIcon) == "string" and tabIcon ~= ""
-
 		local iconLabel = create("ImageLabel", {
 			Name = "Icon",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromOffset(16, 16),
 			BackgroundTransparency = 1,
-			Image = tabIcon,
-			ImageColor3 = self.Theme.SubText,
-			Visible = hasIcon,
+			ScaleType = Enum.ScaleType.Fit,
+			ImageColor3 = Color3.fromRGB(255, 255, 255),
+			ImageTransparency = 0.35,
+			Visible = false,
 			Parent = iconSlot,
 		})
 
@@ -1875,11 +2254,15 @@ function Nexora:CreateWindow(options)
 			BackgroundColor3 = self.Theme.SubText,
 			BackgroundTransparency = 0.55,
 			BorderSizePixel = 0,
-			Visible = not hasIcon,
+			Visible = true,
 			Parent = iconSlot,
 		}, {
 			create("UICorner", { CornerRadius = UDim.new(1, 0) }),
 		})
+
+		local setTabIconRef = bindIcon(iconLabel, tabIcon, function(hasImg)
+			iconDot.Visible = not hasImg
+		end)
 
 		local textLabel = create("TextLabel", {
 			BackgroundTransparency = 1,
@@ -1928,17 +2311,15 @@ function Nexora:CreateWindow(options)
 		Tab._label = textLabel
 		Tab._page = page
 
-		function Tab:SetIcon(assetId)
-			local valid = type(assetId) == "string" and assetId ~= ""
-			iconLabel.Image = valid and assetId or ""
-			iconLabel.Visible = valid
-			iconDot.Visible = not valid
+		function Tab:SetIcon(iconRef)
+			setTabIconRef(iconRef)
 		end
 
 		tabBtn.MouseEnter:Connect(function()
 			if Window._activeTab ~= Tab then
 				tween(tabBtn, 0.16, { BackgroundColor3 = Window.Theme.ElementHover, BackgroundTransparency = 0.45 })
 				tween(textLabel, 0.16, { TextColor3 = Window.Theme.Text })
+				tween(iconLabel, 0.16, { ImageTransparency = 0.1 })
 			end
 		end)
 
@@ -1946,6 +2327,7 @@ function Nexora:CreateWindow(options)
 			if Window._activeTab ~= Tab then
 				tween(tabBtn, 0.16, { BackgroundColor3 = Window.Theme.Sidebar, BackgroundTransparency = 1 })
 				tween(textLabel, 0.16, { TextColor3 = Window.Theme.SubText })
+				tween(iconLabel, 0.16, { ImageTransparency = 0.35 })
 			end
 		end)
 
@@ -1970,7 +2352,7 @@ function Nexora:CreateWindow(options)
 			local isOpen = sCfg.DefaultOpen ~= false
 
 			sectionCount += 1
-			local headerH = 38
+			local headerH = 40
 
 			local secFrame = bindTheme(create("Frame", {
 				Name = "Section_" .. secName,
@@ -2008,28 +2390,51 @@ function Nexora:CreateWindow(options)
 					FillDirection = Enum.FillDirection.Horizontal,
 					VerticalAlignment = Enum.VerticalAlignment.Center,
 					SortOrder = Enum.SortOrder.LayoutOrder,
-					Padding = UDim.new(0, 8),
+					Padding = UDim.new(0, 9),
 				}),
 			})
 
-			if secIcon ~= "" then
-				bindTheme(create("ImageLabel", {
-					BackgroundTransparency = 1,
-					Size = UDim2.fromOffset(15, 15),
-					Image = secIcon,
-					LayoutOrder = 1,
-					Parent = headerLeft,
-				}), { ImageColor3 = "Accent" })
-			else
-				bindTheme(create("Frame", {
-					Size = UDim2.fromOffset(6, 6),
-					BorderSizePixel = 0,
-					LayoutOrder = 1,
-					Parent = headerLeft,
-				}, {
-					create("UICorner", { CornerRadius = UDim.new(1, 0) }),
-				}), { BackgroundColor3 = "Accent" })
-			end
+			-- section icon sits in its own badge container inside the category header
+			local secIconBox = bindTheme(create("Frame", {
+				Name = "SecIconBox",
+				Size = UDim2.fromOffset(24, 24),
+				BorderSizePixel = 0,
+				Visible = false,
+				LayoutOrder = 1,
+				Parent = headerLeft,
+			}, {
+				create("UICorner", { CornerRadius = UDim.new(0, 6) }),
+			}), { BackgroundColor3 = "Element" })
+
+			bindTheme(create("UIStroke", {
+				Thickness = 1,
+				Transparency = 0.45,
+				Parent = secIconBox,
+			}), { Color = "Border" })
+
+			local secIconImg = create("ImageLabel", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(15, 15),
+				BackgroundTransparency = 1,
+				ScaleType = Enum.ScaleType.Fit,
+				ImageColor3 = Color3.fromRGB(255, 255, 255),
+				Parent = secIconBox,
+			})
+
+			local secDot = bindTheme(create("Frame", {
+				Size = UDim2.fromOffset(6, 6),
+				BorderSizePixel = 0,
+				LayoutOrder = 1,
+				Parent = headerLeft,
+			}, {
+				create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+			}), { BackgroundColor3 = "Accent" })
+
+			local setSecIconRef = bindIcon(secIconImg, secIcon, function(hasImg)
+				secIconBox.Visible = hasImg
+				secDot.Visible = not hasImg
+			end)
 
 			bindTheme(create("TextLabel", {
 				BackgroundTransparency = 1,
@@ -2091,7 +2496,6 @@ function Nexora:CreateWindow(options)
 				end
 			end
 
-			-- direct height sync tracks child dropdown and picker tweens at full frame rate
 			itemLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
 				if isOpen then
 					syncSectionHeight(true)
@@ -2099,6 +2503,10 @@ function Nexora:CreateWindow(options)
 			end)
 
 			local Section = {}
+
+			function Section:SetIcon(iconRef)
+				setSecIconRef(iconRef)
+			end
 
 			function Section:SetOpen(openState)
 				if not collapsible then
@@ -2124,6 +2532,24 @@ function Nexora:CreateWindow(options)
 				return itemOrder
 			end
 
+			local function attachRowIcon(parent, iconRef, posYScale, posYOffset)
+				if not iconRef or iconRef == "" then
+					return false, nil
+				end
+				local img = create("ImageLabel", {
+					Name = "ItemIcon",
+					AnchorPoint = Vector2.new(0, posYScale or 0.5),
+					Position = UDim2.new(0, 11, posYScale or 0.5, posYOffset or 0),
+					Size = UDim2.fromOffset(16, 16),
+					BackgroundTransparency = 1,
+					ScaleType = Enum.ScaleType.Fit,
+					ImageColor3 = Color3.fromRGB(255, 255, 255),
+					Parent = parent,
+				})
+				local setRef = bindIcon(img, iconRef)
+				return img.Visible, setRef
+			end
+
 			function Section:AddDivider()
 				bindTheme(create("Frame", {
 					Size = UDim2.new(1, 0, 0, 1),
@@ -2134,16 +2560,35 @@ function Nexora:CreateWindow(options)
 				}), { BackgroundColor3 = "Border" })
 			end
 
-			function Section:AddLabel(text)
-				local lbl = bindTheme(create("TextLabel", {
+			function Section:AddLabel(textOrCfg, iconArg)
+				local textVal = ""
+				local iconRef = iconArg
+				if type(textOrCfg) == "table" then
+					textVal = tostring(textOrCfg.Text or textOrCfg.Name or "")
+					iconRef = textOrCfg.Icon
+				else
+					textVal = tostring(textOrCfg or "")
+				end
+
+				local row = create("Frame", {
 					BackgroundTransparency = 1,
-					Size = UDim2.new(1, 0, 0, 18),
-					Font = Enum.Font.Gotham,
-					Text = tostring(text or ""),
-					TextSize = 12,
-					TextXAlignment = Enum.TextXAlignment.Left,
+					Size = UDim2.new(1, 0, 0, 20),
 					LayoutOrder = nextOrder(),
 					Parent = itemHolder,
+				})
+
+				local hasIcon = attachRowIcon(row, iconRef, 0.5, 0)
+				local textX = hasIcon and 32 or 2
+
+				local lbl = bindTheme(create("TextLabel", {
+					BackgroundTransparency = 1,
+					Position = UDim2.fromOffset(textX, 0),
+					Size = UDim2.new(1, -textX, 1, 0),
+					Font = Enum.Font.Gotham,
+					Text = textVal,
+					TextSize = 12,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					Parent = row,
 				}), { TextColor3 = "SubText" })
 
 				return {
@@ -2171,7 +2616,7 @@ function Nexora:CreateWindow(options)
 					}),
 					create("UIListLayout", {
 						SortOrder = Enum.SortOrder.LayoutOrder,
-						Padding = UDim.new(0, 3),
+						Padding = UDim.new(0, 4),
 					}),
 				}), { BackgroundColor3 = "Element" })
 
@@ -2181,15 +2626,41 @@ function Nexora:CreateWindow(options)
 					Parent = box,
 				}), { Color = "Border" })
 
+				local titleRow = create("Frame", {
+					BackgroundTransparency = 1,
+					Size = UDim2.new(1, 0, 0, 18),
+					LayoutOrder = 1,
+					Parent = box,
+				}, {
+					create("UIListLayout", {
+						FillDirection = Enum.FillDirection.Horizontal,
+						VerticalAlignment = Enum.VerticalAlignment.Center,
+						SortOrder = Enum.SortOrder.LayoutOrder,
+						Padding = UDim.new(0, 7),
+					}),
+				})
+
+				if pCfg.Icon and pCfg.Icon ~= "" then
+					local pIcon = create("ImageLabel", {
+						BackgroundTransparency = 1,
+						Size = UDim2.fromOffset(15, 15),
+						ScaleType = Enum.ScaleType.Fit,
+						ImageColor3 = Color3.fromRGB(255, 255, 255),
+						LayoutOrder = 1,
+						Parent = titleRow,
+					})
+					bindIcon(pIcon, pCfg.Icon)
+				end
+
 				local pTitle = bindTheme(create("TextLabel", {
 					BackgroundTransparency = 1,
-					Size = UDim2.new(1, 0, 0, 16),
+					Size = UDim2.new(1, -24, 0, 16),
 					Font = Enum.Font.GothamBold,
 					Text = pCfg.Title or "Info",
 					TextSize = 12,
 					TextXAlignment = Enum.TextXAlignment.Left,
-					LayoutOrder = 1,
-					Parent = box,
+					LayoutOrder = 2,
+					Parent = titleRow,
 				}), { TextColor3 = "Text" })
 
 				local pBody = bindTheme(create("TextLabel", {
@@ -2238,10 +2709,13 @@ function Nexora:CreateWindow(options)
 					Parent = btn,
 				}), { Color = "Border" })
 
+				local hasIcon = attachRowIcon(btn, bCfg.Icon, 0.5, 0)
+				local textX = hasIcon and 35 or 12
+
 				bindTheme(create("TextLabel", {
 					BackgroundTransparency = 1,
-					Position = UDim2.fromOffset(12, bDesc and 7 or 0),
-					Size = UDim2.new(1, -46, 0, bDesc and 16 or 36),
+					Position = UDim2.fromOffset(textX, bDesc and 7 or 0),
+					Size = UDim2.new(1, -(textX + 32), 0, bDesc and 16 or 36),
 					Font = Enum.Font.GothamMedium,
 					Text = bName,
 					TextSize = 12,
@@ -2252,8 +2726,8 @@ function Nexora:CreateWindow(options)
 				if bDesc then
 					bindTheme(create("TextLabel", {
 						BackgroundTransparency = 1,
-						Position = UDim2.fromOffset(12, 24),
-						Size = UDim2.new(1, -46, 0, 14),
+						Position = UDim2.fromOffset(textX, 24),
+						Size = UDim2.new(1, -(textX + 32), 0, 14),
 						Font = Enum.Font.Gotham,
 						Text = bDesc,
 						TextSize = 11,
@@ -2294,6 +2768,171 @@ function Nexora:CreateWindow(options)
 				end)
 			end
 
+			function Section:AddResetButton(rCfg)
+				rCfg = rCfg or {}
+				local rName = rCfg.Name or "Reset"
+				local rDesc = rCfg.Description
+				local rText = rCfg.Text or "Reset"
+				local rMode = normalizeResetMode(rCfg.Mode or Window.ResetStyle)
+				local syncStyle = rCfg.SyncStyle ~= false
+				local cb = rCfg.Callback
+
+				local row = bindTheme(create("Frame", {
+					Size = UDim2.new(1, 0, 0, rDesc and 46 or 36),
+					BorderSizePixel = 0,
+					LayoutOrder = nextOrder(),
+					Parent = itemHolder,
+				}, {
+					create("UICorner", { CornerRadius = UDim.new(0, 8) }),
+				}), { BackgroundColor3 = "Element" })
+
+				bindTheme(create("UIStroke", {
+					Thickness = 1,
+					Transparency = 0.55,
+					Parent = row,
+				}), { Color = "Border" })
+
+				local hasRowIcon = attachRowIcon(row, rCfg.RowIcon, 0.5, 0)
+				local textX = hasRowIcon and 35 or 12
+
+				bindTheme(create("TextLabel", {
+					BackgroundTransparency = 1,
+					Position = UDim2.fromOffset(textX, rDesc and 7 or 0),
+					Size = UDim2.new(1, -(textX + 96), 0, rDesc and 16 or 36),
+					Font = Enum.Font.GothamMedium,
+					Text = rName,
+					TextSize = 12,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextTruncate = Enum.TextTruncate.AtEnd,
+					Parent = row,
+				}), { TextColor3 = "Text" })
+
+				if rDesc then
+					bindTheme(create("TextLabel", {
+						BackgroundTransparency = 1,
+						Position = UDim2.fromOffset(textX, 24),
+						Size = UDim2.new(1, -(textX + 96), 0, 14),
+						Font = Enum.Font.Gotham,
+						Text = rDesc,
+						TextSize = 11,
+						TextXAlignment = Enum.TextXAlignment.Left,
+						TextTruncate = Enum.TextTruncate.AtEnd,
+						Parent = row,
+					}), { TextColor3 = "SubText" })
+				end
+
+				local actionBtn = bindTheme(create("TextButton", {
+					Text = "",
+					AutoButtonColor = false,
+					AnchorPoint = Vector2.new(1, 0.5),
+					Position = UDim2.new(1, -8, 0.5, 0),
+					Size = UDim2.fromOffset(28, 24),
+					BorderSizePixel = 0,
+					Parent = row,
+				}, {
+					create("UICorner", { CornerRadius = UDim.new(0, 6) }),
+				}), { BackgroundColor3 = "Surface" })
+
+				local actionStroke = bindTheme(create("UIStroke", {
+					Thickness = 1,
+					Transparency = 0.4,
+					Parent = actionBtn,
+				}), { Color = "Border" })
+
+				local actionInner = create("Frame", {
+					BackgroundTransparency = 1,
+					Size = UDim2.fromScale(1, 1),
+					Parent = actionBtn,
+				}, {
+					create("UIListLayout", {
+						FillDirection = Enum.FillDirection.Horizontal,
+						HorizontalAlignment = Enum.HorizontalAlignment.Center,
+						VerticalAlignment = Enum.VerticalAlignment.Center,
+						SortOrder = Enum.SortOrder.LayoutOrder,
+						Padding = UDim.new(0, 5),
+					}),
+				})
+
+				local rIconImg = create("ImageLabel", {
+					BackgroundTransparency = 1,
+					Size = UDim2.fromOffset(14, 14),
+					ScaleType = Enum.ScaleType.Fit,
+					ImageColor3 = Color3.fromRGB(255, 255, 255),
+					LayoutOrder = 1,
+					Parent = actionInner,
+				})
+
+				local setIconRef = bindIcon(rIconImg, rCfg.Icon or "restart")
+
+				local rTextLbl = bindTheme(create("TextLabel", {
+					BackgroundTransparency = 1,
+					Size = UDim2.new(0, 0, 0, 14),
+					AutomaticSize = Enum.AutomaticSize.X,
+					Font = Enum.Font.GothamBold,
+					Text = rText,
+					TextSize = 11,
+					LayoutOrder = 2,
+					Parent = actionInner,
+				}), { TextColor3 = "Text" })
+
+				local function applyMode(mode)
+					rMode = normalizeResetMode(mode)
+					if rMode == "Text" then
+						rIconImg.Visible = false
+						rTextLbl.Visible = true
+						tween(actionBtn, 0.16, { Size = UDim2.fromOffset(math.max(54, #rTextLbl.Text * 7 + 18), 24) })
+					elseif rMode == "Both" then
+						rIconImg.Visible = rIconImg.Image ~= ""
+						rTextLbl.Visible = true
+						tween(actionBtn, 0.16, { Size = UDim2.fromOffset(math.max(72, #rTextLbl.Text * 7 + 34), 24) })
+					else
+						rIconImg.Visible = rIconImg.Image ~= ""
+						rTextLbl.Visible = false
+						tween(actionBtn, 0.16, { Size = UDim2.fromOffset(28, 24) })
+					end
+				end
+
+				applyMode(rMode)
+
+				actionBtn.MouseEnter:Connect(function()
+					tween(actionBtn, 0.14, { BackgroundColor3 = Window.Theme.ElementHover })
+					tween(actionStroke, 0.14, { Color = Window.Theme.Accent, Transparency = 0.2 })
+				end)
+				actionBtn.MouseLeave:Connect(function()
+					tween(actionBtn, 0.14, { BackgroundColor3 = Window.Theme.Surface })
+					tween(actionStroke, 0.14, { Color = Window.Theme.Border, Transparency = 0.4 })
+				end)
+				actionBtn.MouseButton1Click:Connect(function()
+					if rIconImg.Visible then
+						rIconImg.Rotation = 0
+						tween(rIconImg, 0.42, { Rotation = -360 }, Enum.EasingStyle.Quint)
+					end
+					if cb then
+						task.spawn(cb)
+					end
+				end)
+
+				local ctrl = {}
+				function ctrl:SetMode(mode)
+					applyMode(mode)
+				end
+				function ctrl:SetIcon(iconRef)
+					setIconRef(iconRef)
+					applyMode(rMode)
+				end
+				function ctrl:SetText(txt)
+					rTextLbl.Text = tostring(txt or "Reset")
+					applyMode(rMode)
+				end
+
+				table.insert(Window._resetControllers, {
+					Sync = syncStyle,
+					SetMode = applyMode,
+				})
+
+				return ctrl
+			end
+
 			function Section:AddToggle(tCfg)
 				tCfg = tCfg or {}
 				local tName = tCfg.Name or "Toggle"
@@ -2318,10 +2957,13 @@ function Nexora:CreateWindow(options)
 					Parent = row,
 				}), { Color = "Border" })
 
+				local hasIcon = attachRowIcon(row, tCfg.Icon, 0.5, 0)
+				local textX = hasIcon and 35 or 12
+
 				bindTheme(create("TextLabel", {
 					BackgroundTransparency = 1,
-					Position = UDim2.fromOffset(12, 0),
-					Size = UDim2.new(1, -64, 1, 0),
+					Position = UDim2.fromOffset(textX, 0),
+					Size = UDim2.new(1, -(textX + 54), 1, 0),
 					Font = Enum.Font.GothamMedium,
 					Text = tName,
 					TextSize = 12,
@@ -2421,10 +3063,13 @@ function Nexora:CreateWindow(options)
 					Parent = box,
 				}), { Color = "Border" })
 
+				local hasIcon = attachRowIcon(box, slCfg.Icon, 0, 7)
+				local textX = hasIcon and 33 or 12
+
 				bindTheme(create("TextLabel", {
 					BackgroundTransparency = 1,
-					Position = UDim2.fromOffset(12, 7),
-					Size = UDim2.new(1, -94, 0, 16),
+					Position = UDim2.fromOffset(textX, 7),
+					Size = UDim2.new(1, -(textX + 86), 0, 16),
 					Font = Enum.Font.GothamMedium,
 					Text = slName,
 					TextSize = 12,
@@ -2453,7 +3098,6 @@ function Nexora:CreateWindow(options)
 					Parent = box,
 				})
 
-				-- inset track by thumb radius so the knob stays inside the card at 0 and 100 percent
 				local barBg = bindTheme(create("Frame", {
 					AnchorPoint = Vector2.new(0, 0.5),
 					Position = UDim2.new(0, 7, 0.5, 0),
@@ -2592,10 +3236,13 @@ function Nexora:CreateWindow(options)
 					Parent = box,
 				})
 
+				local hasIcon = attachRowIcon(head, dCfg.Icon, 0.5, 0)
+				local textX = hasIcon and 35 or 12
+
 				bindTheme(create("TextLabel", {
 					BackgroundTransparency = 1,
-					Position = UDim2.fromOffset(12, 0),
-					Size = UDim2.new(0.5, -12, 1, 0),
+					Position = UDim2.fromOffset(textX, 0),
+					Size = UDim2.new(0.52, -textX, 1, 0),
 					Font = Enum.Font.GothamMedium,
 					Text = dName,
 					TextSize = 12,
@@ -2608,7 +3255,7 @@ function Nexora:CreateWindow(options)
 					BackgroundTransparency = 1,
 					AnchorPoint = Vector2.new(1, 0),
 					Position = UDim2.new(1, -30, 0, 0),
-					Size = UDim2.new(0.46, -16, 1, 0),
+					Size = UDim2.new(0.45, -16, 1, 0),
 					Font = Enum.Font.Gotham,
 					Text = "",
 					TextSize = 11,
@@ -2818,10 +3465,13 @@ function Nexora:CreateWindow(options)
 					Parent = box,
 				}), { Color = "Border" })
 
+				local hasIcon = attachRowIcon(box, iCfg.Icon, 0.5, 0)
+				local textX = hasIcon and 35 or 12
+
 				bindTheme(create("TextLabel", {
 					BackgroundTransparency = 1,
-					Position = UDim2.fromOffset(12, 0),
-					Size = UDim2.new(0.45, -12, 1, 0),
+					Position = UDim2.fromOffset(textX, 0),
+					Size = UDim2.new(0.46, -textX, 1, 0),
 					Font = Enum.Font.GothamMedium,
 					Text = iName,
 					TextSize = 12,
@@ -2833,7 +3483,7 @@ function Nexora:CreateWindow(options)
 				local inputFrame = bindTheme(create("Frame", {
 					AnchorPoint = Vector2.new(1, 0.5),
 					Position = UDim2.new(1, -8, 0.5, 0),
-					Size = UDim2.new(0.52, -8, 0, 26),
+					Size = UDim2.new(0.51, -8, 0, 26),
 					BorderSizePixel = 0,
 					Parent = box,
 				}, {
@@ -2919,10 +3569,13 @@ function Nexora:CreateWindow(options)
 					Parent = row,
 				}), { Color = "Border" })
 
+				local hasIcon = attachRowIcon(row, kCfg.Icon, 0.5, 0)
+				local textX = hasIcon and 35 or 12
+
 				bindTheme(create("TextLabel", {
 					BackgroundTransparency = 1,
-					Position = UDim2.fromOffset(12, 0),
-					Size = UDim2.new(1, -110, 1, 0),
+					Position = UDim2.fromOffset(textX, 0),
+					Size = UDim2.new(1, -(textX + 98), 1, 0),
 					Font = Enum.Font.GothamMedium,
 					Text = kName,
 					TextSize = 12,
@@ -3064,10 +3717,13 @@ function Nexora:CreateWindow(options)
 					Parent = box,
 				})
 
+				local hasIcon = attachRowIcon(head, cCfg.Icon, 0.5, 0)
+				local textX = hasIcon and 35 or 12
+
 				bindTheme(create("TextLabel", {
 					BackgroundTransparency = 1,
-					Position = UDim2.fromOffset(12, 0),
-					Size = UDim2.new(1, -120, 1, 0),
+					Position = UDim2.fromOffset(textX, 0),
+					Size = UDim2.new(1, -(textX + 114), 1, 0),
 					Font = Enum.Font.GothamMedium,
 					Text = cName,
 					TextSize = 12,
@@ -3326,10 +3982,15 @@ function Nexora:CreateWindow(options)
 		end
 		table.sort(themeNames)
 
-		local appearance = tab:AddSection({ Name = "Appearance", DefaultOpen = true })
+		local appearance = tab:AddSection({
+			Name = "Appearance",
+			Icon = "colors",
+			DefaultOpen = true,
+		})
 
 		appearance:AddDropdown({
 			Name = "Color Palette",
+			Icon = "colors",
 			Options = themeNames,
 			Default = self.ThemeName,
 			Callback = function(selectedTheme)
@@ -3339,6 +4000,7 @@ function Nexora:CreateWindow(options)
 
 		appearance:AddDropdown({
 			Name = "Window Controls",
+			Icon = "settings",
 			Options = { "Windows 11", "macOS" },
 			Default = self.ControlStyle,
 			Callback = function(style)
@@ -3348,6 +4010,7 @@ function Nexora:CreateWindow(options)
 
 		appearance:AddDropdown({
 			Name = "Tab Position",
+			Icon = "world",
 			Options = { "Left", "Right", "Top", "Bottom" },
 			Default = self.TabPosition,
 			Callback = function(pos)
@@ -3355,8 +4018,19 @@ function Nexora:CreateWindow(options)
 			end,
 		})
 
+		appearance:AddDropdown({
+			Name = "Reset Style",
+			Icon = "restart",
+			Options = { "Icon", "Text", "Both" },
+			Default = self.ResetStyle,
+			Callback = function(mode)
+				self:SetResetStyle(mode)
+			end,
+		})
+
 		appearance:AddKeybind({
 			Name = "Toggle UI Key",
+			Icon = "game",
 			Default = self.ToggleKey,
 			OnChanged = function(newKey)
 				if newKey ~= Enum.KeyCode.Unknown then
@@ -3365,12 +4039,17 @@ function Nexora:CreateWindow(options)
 			end,
 		})
 
-		local cfgSec = tab:AddSection({ Name = "JSON Configs", DefaultOpen = true })
+		local cfgSec = tab:AddSection({
+			Name = "JSON Configs",
+			Icon = "folder",
+			DefaultOpen = true,
+		})
 		local typedName = "default"
 		local selectedCfg = nil
 
 		local nameInput = cfgSec:AddInput({
 			Name = "Profile Name",
+			Icon = "chat",
 			Placeholder = "default",
 			Default = "default",
 			Callback = function(txt)
@@ -3380,6 +4059,7 @@ function Nexora:CreateWindow(options)
 
 		local cfgDrop = cfgSec:AddDropdown({
 			Name = "Saved Profiles",
+			Icon = "folder",
 			Options = self:ListConfigs(),
 			Callback = function(val)
 				selectedCfg = val
@@ -3388,6 +4068,7 @@ function Nexora:CreateWindow(options)
 
 		cfgSec:AddButton({
 			Name = "Save Config",
+			Icon = "folder",
 			Callback = function()
 				local target = nameInput:Get()
 				if target == "" then
@@ -3401,6 +4082,7 @@ function Nexora:CreateWindow(options)
 
 		cfgSec:AddButton({
 			Name = "Load Config",
+			Icon = "folder",
 			Callback = function()
 				local target = selectedCfg or nameInput:Get()
 				if target and target ~= "" then
@@ -3421,6 +4103,7 @@ function Nexora:CreateWindow(options)
 
 		cfgSec:AddButton({
 			Name = "Refresh List",
+			Icon = "restart",
 			Callback = function()
 				cfgDrop:Refresh(self:ListConfigs(), true)
 			end,
