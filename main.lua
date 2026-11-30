@@ -30,17 +30,17 @@ local httpRequestFn = (type(request) == "function" and request)
 	or nil
 
 local Nexora = {
-	Version = "1.1.0",
+	Version = "1.2.0",
 	Themes = {
 		Obsidian = {
 			Background = Color3.fromRGB(0, 0, 0),
-			Sidebar = Color3.fromRGB(8, 8, 10),
-			Surface = Color3.fromRGB(14, 14, 18),
-			Element = Color3.fromRGB(20, 20, 26),
-			ElementHover = Color3.fromRGB(28, 28, 36),
-			Border = Color3.fromRGB(34, 34, 44),
-			Text = Color3.fromRGB(238, 240, 246),
-			SubText = Color3.fromRGB(134, 138, 152),
+			Sidebar = Color3.fromRGB(8, 8, 11),
+			Surface = Color3.fromRGB(13, 13, 17),
+			Element = Color3.fromRGB(19, 19, 25),
+			ElementHover = Color3.fromRGB(27, 27, 36),
+			Border = Color3.fromRGB(36, 36, 48),
+			Text = Color3.fromRGB(240, 242, 248),
+			SubText = Color3.fromRGB(136, 140, 156),
 			Accent = Color3.fromRGB(108, 140, 255),
 			AccentText = Color3.fromRGB(255, 255, 255),
 			Success = Color3.fromRGB(74, 206, 138),
@@ -51,8 +51,8 @@ local Nexora = {
 			Background = Color3.fromRGB(246, 247, 250),
 			Sidebar = Color3.fromRGB(236, 239, 244),
 			Surface = Color3.fromRGB(255, 255, 255),
-			Element = Color3.fromRGB(240, 242, 247),
-			ElementHover = Color3.fromRGB(228, 232, 240),
+			Element = Color3.fromRGB(241, 243, 248),
+			ElementHover = Color3.fromRGB(229, 233, 241),
 			Border = Color3.fromRGB(212, 217, 228),
 			Text = Color3.fromRGB(22, 25, 34),
 			SubText = Color3.fromRGB(98, 106, 124),
@@ -68,7 +68,7 @@ local Nexora = {
 			Surface = Color3.fromRGB(19, 25, 40),
 			Element = Color3.fromRGB(25, 33, 52),
 			ElementHover = Color3.fromRGB(33, 43, 66),
-			Border = Color3.fromRGB(42, 54, 82),
+			Border = Color3.fromRGB(44, 56, 86),
 			Text = Color3.fromRGB(232, 238, 250),
 			SubText = Color3.fromRGB(132, 146, 174),
 			Accent = Color3.fromRGB(96, 168, 255),
@@ -154,6 +154,77 @@ local function tween(inst, duration, props, style, direction)
 	local t = TweenService:Create(inst, info, props)
 	t:Play()
 	return t
+end
+
+local function makeVectorChevron(parent, color, sizePx, rot)
+	local holder = create("Frame", {
+		Name = "Chevron",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -11, 0.5, 0),
+		Size = UDim2.fromOffset(sizePx or 14, sizePx or 14),
+		BackgroundTransparency = 1,
+		Rotation = rot or 0,
+		Parent = parent,
+	})
+	local a = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, -2, 0.5, 0),
+		Size = UDim2.fromOffset(6, 1.5),
+		Rotation = 45,
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		Parent = holder,
+	}, {
+		create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+	})
+	local b = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 2, 0.5, 0),
+		Size = UDim2.fromOffset(6, 1.5),
+		Rotation = -45,
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		Parent = holder,
+	}, {
+		create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+	})
+	return holder, { a, b }
+end
+
+local function makeVectorClose(parent, color, length, thickness)
+	local len = length or 11
+	local th = thickness or 1.4
+	local holder = create("Frame", {
+		Name = "CloseGlyph",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(len, len),
+		BackgroundTransparency = 1,
+		Parent = parent,
+	})
+	local l1 = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(len, th),
+		Rotation = 45,
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		Parent = holder,
+	}, {
+		create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+	})
+	local l2 = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(len, th),
+		Rotation = -45,
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		Parent = holder,
+	}, {
+		create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+	})
+	return holder, { l1, l2 }
 end
 
 local function getGuiParent()
@@ -423,7 +494,8 @@ function Nexora:CreateWindow(options)
 	local subtitleText = options.Subtitle or "UI Library"
 	local initialThemeName = options.Theme or "Obsidian"
 	local initialTabPos = options.TabPosition or "Left"
-	local windowSize = options.Size or UDim2.fromOffset(640, 440)
+	local initialControlStyle = options.WindowControls or "Windows 11"
+	local baseSize = options.Size or UDim2.fromOffset(660, 455)
 	local toggleKey = options.ToggleKey or Enum.KeyCode.RightShift
 	local showAvatar = options.ShowAvatar ~= false
 	local configFolder = options.ConfigFolder or "NexoraConfigs"
@@ -450,9 +522,11 @@ function Nexora:CreateWindow(options)
 		ThemeName = initialThemeName,
 		Theme = {},
 		TabPosition = initialTabPos,
+		ControlStyle = initialControlStyle,
 		ConfigFolder = configFolder,
 		ToggleKey = toggleKey,
 		IsOpen = false,
+		IsExpanded = false,
 		IsUnlocked = not keySystemEnabled,
 		IsDestroyed = false,
 		_connections = {},
@@ -506,7 +580,7 @@ function Nexora:CreateWindow(options)
 		Name = "Notifications",
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -18, 1, -18),
-		Size = UDim2.fromOffset(310, 460),
+		Size = UDim2.fromOffset(316, 480),
 		BackgroundTransparency = 1,
 		ZIndex = 100,
 		Parent = ScreenGui,
@@ -558,14 +632,14 @@ function Nexora:CreateWindow(options)
 			Name = "Card",
 			Text = "",
 			AutoButtonColor = false,
-			Position = UDim2.fromOffset(340, 0),
+			Position = UDim2.fromOffset(346, 0),
 			Size = UDim2.new(1, 0, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
-			BackgroundTransparency = 0.04,
+			BackgroundTransparency = 0.03,
 			ClipsDescendants = true,
 			Parent = wrapper,
 		}, {
-			create("UICorner", { CornerRadius = UDim.new(0, 10) }),
+			create("UICorner", { CornerRadius = UDim.new(0, 11) }),
 		}), { BackgroundColor3 = "Surface" })
 
 		bindTheme(create("UIStroke", {
@@ -575,8 +649,8 @@ function Nexora:CreateWindow(options)
 		}), { Color = "Border" })
 
 		bindTheme(create("Frame", {
-			Size = UDim2.new(0, 3, 1, -14),
-			Position = UDim2.fromOffset(6, 7),
+			Size = UDim2.new(0, 3, 1, -20),
+			Position = UDim2.fromOffset(8, 8),
 			BorderSizePixel = 0,
 			Parent = card,
 		}, {
@@ -585,14 +659,14 @@ function Nexora:CreateWindow(options)
 
 		local textBox = create("Frame", {
 			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(18, 0),
-			Size = UDim2.new(1, -28, 0, 0),
+			Position = UDim2.fromOffset(20, 0),
+			Size = UDim2.new(1, -30, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			Parent = card,
 		}, {
 			create("UIPadding", {
 				PaddingTop = UDim.new(0, 10),
-				PaddingBottom = UDim.new(0, 14),
+				PaddingBottom = UDim.new(0, 16),
 			}),
 			create("UIListLayout", {
 				SortOrder = Enum.SortOrder.LayoutOrder,
@@ -627,23 +701,29 @@ function Nexora:CreateWindow(options)
 			}), { TextColor3 = "SubText" })
 		end
 
+		-- inset rounded progress track so it stays cleanly inside card corners
 		local progressBg = bindTheme(create("Frame", {
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 0, 1, 0),
-			Size = UDim2.new(1, 0, 0, 2),
+			Position = UDim2.new(0, 10, 1, -5),
+			Size = UDim2.new(1, -20, 0, 3),
 			BorderSizePixel = 0,
-			BackgroundTransparency = 0.6,
+			BackgroundTransparency = 0.55,
+			ClipsDescendants = true,
 			Parent = card,
+		}, {
+			create("UICorner", { CornerRadius = UDim.new(1, 0) }),
 		}), { BackgroundColor3 = "Border" })
 
 		local progressFill = bindTheme(create("Frame", {
-			Size = UDim2.new(1, 0, 1, 0),
+			Size = UDim2.fromScale(1, 1),
 			BorderSizePixel = 0,
 			Parent = progressBg,
+		}, {
+			create("UICorner", { CornerRadius = UDim.new(1, 0) }),
 		}), { BackgroundColor3 = accentKey })
 
 		tween(card, 0.34, { Position = UDim2.fromOffset(0, 0) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-		tween(progressFill, nDuration, { Size = UDim2.new(0, 0, 1, 0) }, Enum.EasingStyle.Linear)
+		tween(progressFill, nDuration, { Size = UDim2.fromScale(0, 1) }, Enum.EasingStyle.Linear)
 
 		local dismissed = false
 		local function dismiss()
@@ -651,7 +731,7 @@ function Nexora:CreateWindow(options)
 				return
 			end
 			dismissed = true
-			local out = tween(card, 0.24, { Position = UDim2.fromOffset(350, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+			local out = tween(card, 0.24, { Position = UDim2.fromOffset(356, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
 			out.Completed:Connect(function()
 				if wrapper.Parent then
 					wrapper:Destroy()
@@ -664,14 +744,14 @@ function Nexora:CreateWindow(options)
 	end
 
 	local viewport = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
-	local startX = math.floor((viewport.X - windowSize.X.Offset) * 0.5)
-	local startY = math.floor((viewport.Y - windowSize.Y.Offset) * 0.5)
+	local startX = math.floor((viewport.X - baseSize.X.Offset) * 0.5)
+	local startY = math.floor((viewport.Y - baseSize.Y.Offset) * 0.5)
 
 	local MainContainer = create("Frame", {
 		Name = "MainContainer",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(startX + windowSize.X.Offset * 0.5, startY + windowSize.Y.Offset * 0.5),
-		Size = windowSize,
+		Position = UDim2.fromOffset(startX + baseSize.X.Offset * 0.5, startY + baseSize.Y.Offset * 0.5),
+		Size = baseSize,
 		BackgroundTransparency = 1,
 		Visible = false,
 		Parent = ScreenGui,
@@ -742,13 +822,14 @@ function Nexora:CreateWindow(options)
 
 	local MainStroke = bindTheme(create("UIStroke", {
 		Thickness = 1.2,
-		Transparency = 0.15,
+		Transparency = 0.12,
 		Parent = BorderOverlay,
 	}), { Color = "Border" })
 
+	local topBarH = 44
 	local TopBar = bindTheme(create("Frame", {
 		Name = "TopBar",
-		Size = UDim2.new(1, 0, 0, 46),
+		Size = UDim2.new(1, 0, 0, topBarH),
 		BorderSizePixel = 0,
 		ZIndex = 5,
 		Parent = MainCanvas,
@@ -764,9 +845,10 @@ function Nexora:CreateWindow(options)
 	}), { BackgroundColor3 = "Border" })
 
 	local BrandHolder = create("Frame", {
+		Name = "BrandHolder",
 		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(14, 0),
-		Size = UDim2.new(1, -110, 1, 0),
+		Size = UDim2.new(1, -140, 1, 0),
 		Parent = TopBar,
 	}, {
 		create("UIListLayout", {
@@ -799,22 +881,43 @@ function Nexora:CreateWindow(options)
 	}), { TextColor3 = "Text" })
 
 	if subtitleText and subtitleText ~= "" then
-		bindTheme(create("TextLabel", {
-			BackgroundTransparency = 1,
-			Size = UDim2.new(0, 0, 0, 18),
+		local badge = bindTheme(create("Frame", {
+			Size = UDim2.new(0, 0, 0, 20),
 			AutomaticSize = Enum.AutomaticSize.X,
-			Font = Enum.Font.Gotham,
-			Text = subtitleText,
-			TextSize = 12,
+			BorderSizePixel = 0,
 			LayoutOrder = 3,
 			Parent = BrandHolder,
+		}, {
+			create("UICorner", { CornerRadius = UDim.new(0, 6) }),
+			create("UIPadding", {
+				PaddingLeft = UDim.new(0, 7),
+				PaddingRight = UDim.new(0, 7),
+			}),
+		}), { BackgroundColor3 = "Element" })
+
+		bindTheme(create("UIStroke", {
+			Thickness = 1,
+			Transparency = 0.45,
+			Parent = badge,
+		}), { Color = "Border" })
+
+		bindTheme(create("TextLabel", {
+			BackgroundTransparency = 1,
+			Size = UDim2.new(0, 0, 1, 0),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Font = Enum.Font.GothamMedium,
+			Text = subtitleText,
+			TextSize = 10,
+			Parent = badge,
 		}), { TextColor3 = "SubText" })
 	end
 
-	local WindowControls = create("Frame", {
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -12, 0.5, 0),
-		Size = UDim2.fromOffset(64, 26),
+	-- windows 11 vector window controls on right side of top bar
+	local WinControls = create("Frame", {
+		Name = "WinControls",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 0),
+		Size = UDim2.fromOffset(126, topBarH - 1),
 		BackgroundTransparency = 1,
 		Parent = TopBar,
 	}, {
@@ -822,51 +925,269 @@ function Nexora:CreateWindow(options)
 			FillDirection = Enum.FillDirection.Horizontal,
 			HorizontalAlignment = Enum.HorizontalAlignment.Right,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
-			Padding = UDim.new(0, 6),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 0),
 		}),
 	})
 
-	local function makeHeaderBtn(label, hoverKey, onClick)
-		local btn = bindTheme(create("TextButton", {
-			Size = UDim2.fromOffset(26, 26),
-			Font = Enum.Font.GothamBold,
-			Text = label,
-			TextSize = 13,
-			AutoButtonColor = false,
-			BorderSizePixel = 0,
-			Parent = WindowControls,
-		}, {
-			create("UICorner", { CornerRadius = UDim.new(0, 7) }),
-		}), { BackgroundColor3 = "Element", TextColor3 = "SubText" })
+	local winMaxInner = nil
+	local winMaxBack = nil
 
-		btn.MouseEnter:Connect(function()
-			tween(btn, 0.15, {
-				BackgroundColor3 = Window.Theme[hoverKey] or Window.Theme.ElementHover,
-				TextColor3 = hoverKey == "Error" and Window.Theme.AccentText or Window.Theme.Text,
-			})
-		end)
-		btn.MouseLeave:Connect(function()
-			tween(btn, 0.15, {
-				BackgroundColor3 = Window.Theme.Element,
-				TextColor3 = Window.Theme.SubText,
-			})
-		end)
+	local function toggleExpandWindow()
+		if Window.IsDestroyed then
+			return
+		end
+		Window.IsExpanded = not Window.IsExpanded
+		local cam = workspace.CurrentCamera
+		local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+		local targetSize = baseSize
+		if Window.IsExpanded then
+			local w = math.min(baseSize.X.Offset + 150, vp.X - 60)
+			local h = math.min(baseSize.Y.Offset + 100, vp.Y - 60)
+			targetSize = UDim2.fromOffset(w, h)
+		end
+		tween(MainContainer, 0.26, { Size = targetSize })
+		if winMaxBack then
+			winMaxBack.Visible = Window.IsExpanded
+		end
+		if winMaxInner then
+			winMaxInner.Position = Window.IsExpanded and UDim2.new(0.5, -1, 0.5, 1) or UDim2.fromScale(0.5, 0.5)
+			winMaxInner.Size = Window.IsExpanded and UDim2.fromOffset(8, 8) or UDim2.fromOffset(9, 9)
+		end
+	end
+
+	local function makeWinButton(order, isClose, onClick)
+		local btn = create("TextButton", {
+			Text = "",
+			AutoButtonColor = false,
+			Size = UDim2.fromOffset(42, topBarH - 1),
+			BackgroundColor3 = isClose and Color3.fromRGB(196, 43, 28) or Window.Theme.ElementHover,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			LayoutOrder = order,
+			Parent = WinControls,
+		})
 		btn.MouseButton1Click:Connect(onClick)
 		return btn
 	end
 
-	makeHeaderBtn("-", "ElementHover", function()
+	local winMinBtn = makeWinButton(1, false, function()
 		Window:Toggle(false)
 	end)
+	local winMinGlyph = bindTheme(create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, 1),
+		Size = UDim2.fromOffset(10, 1.4),
+		BorderSizePixel = 0,
+		Parent = winMinBtn,
+	}, {
+		create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+	}), { BackgroundColor3 = "SubText" })
 
-	makeHeaderBtn("X", "Error", function()
+	winMinBtn.MouseEnter:Connect(function()
+		tween(winMinBtn, 0.14, { BackgroundColor3 = Window.Theme.ElementHover, BackgroundTransparency = 0.2 })
+		tween(winMinGlyph, 0.14, { BackgroundColor3 = Window.Theme.Text })
+	end)
+	winMinBtn.MouseLeave:Connect(function()
+		tween(winMinBtn, 0.14, { BackgroundTransparency = 1 })
+		tween(winMinGlyph, 0.14, { BackgroundColor3 = Window.Theme.SubText })
+	end)
+
+	local winMaxBtn = makeWinButton(2, false, toggleExpandWindow)
+	local winMaxHolder = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(12, 12),
+		BackgroundTransparency = 1,
+		Parent = winMaxBtn,
+	})
+	winMaxBack = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 1, 0.5, -1),
+		Size = UDim2.fromOffset(8, 8),
+		BackgroundTransparency = 1,
+		Visible = false,
+		Parent = winMaxHolder,
+	}, {
+		create("UICorner", { CornerRadius = UDim.new(0, 2) }),
+	})
+	local winMaxBackStroke = bindTheme(create("UIStroke", {
+		Thickness = 1.2,
+		Parent = winMaxBack,
+	}), { Color = "SubText" })
+
+	winMaxInner = bindTheme(create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(9, 9),
+		ZIndex = 2,
+		Parent = winMaxHolder,
+	}, {
+		create("UICorner", { CornerRadius = UDim.new(0, 2) }),
+	}), { BackgroundColor3 = "Sidebar" })
+	local winMaxStroke = bindTheme(create("UIStroke", {
+		Thickness = 1.3,
+		Parent = winMaxInner,
+	}), { Color = "SubText" })
+
+	winMaxBtn.MouseEnter:Connect(function()
+		tween(winMaxBtn, 0.14, { BackgroundColor3 = Window.Theme.ElementHover, BackgroundTransparency = 0.2 })
+		tween(winMaxStroke, 0.14, { Color = Window.Theme.Text })
+		tween(winMaxBackStroke, 0.14, { Color = Window.Theme.Text })
+	end)
+	winMaxBtn.MouseLeave:Connect(function()
+		tween(winMaxBtn, 0.14, { BackgroundTransparency = 1 })
+		tween(winMaxStroke, 0.14, { Color = Window.Theme.SubText })
+		tween(winMaxBackStroke, 0.14, { Color = Window.Theme.SubText })
+	end)
+
+	local winCloseBtn = makeWinButton(3, true, function()
 		Window:Destroy()
 	end)
+	local _, winCloseLines = makeVectorClose(winCloseBtn, Window.Theme.SubText, 11, 1.4)
+	for _, line in ipairs(winCloseLines) do
+		bindTheme(line, { BackgroundColor3 = "SubText" })
+	end
+
+	winCloseBtn.MouseEnter:Connect(function()
+		tween(winCloseBtn, 0.14, { BackgroundColor3 = Color3.fromRGB(196, 43, 28), BackgroundTransparency = 0 })
+		for _, line in ipairs(winCloseLines) do
+			tween(line, 0.14, { BackgroundColor3 = Color3.fromRGB(255, 255, 255) })
+		end
+	end)
+	winCloseBtn.MouseLeave:Connect(function()
+		tween(winCloseBtn, 0.14, { BackgroundTransparency = 1 })
+		for _, line in ipairs(winCloseLines) do
+			tween(line, 0.14, { BackgroundColor3 = Window.Theme.SubText })
+		end
+	end)
+
+	-- macos traffic light controls on left side of top bar
+	local MacControls = create("Frame", {
+		Name = "MacControls",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 14, 0.5, 0),
+		Size = UDim2.fromOffset(58, 22),
+		BackgroundTransparency = 1,
+		Visible = false,
+		Parent = TopBar,
+	}, {
+		create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 8),
+		}),
+	})
+
+	local macGlyphs = {}
+	local function setMacHover(show)
+		for _, g in ipairs(macGlyphs) do
+			tween(g, 0.12, { BackgroundTransparency = show and 0.15 or 1 })
+		end
+	end
+
+	local function makeMacDot(order, fillCol, strokeCol, onClick)
+		local dot = create("TextButton", {
+			Text = "",
+			AutoButtonColor = false,
+			Size = UDim2.fromOffset(12, 12),
+			BackgroundColor3 = fillCol,
+			BorderSizePixel = 0,
+			LayoutOrder = order,
+			Parent = MacControls,
+		}, {
+			create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+			create("UIStroke", { Color = strokeCol, Thickness = 1, Transparency = 0.45 }),
+		})
+		dot.MouseEnter:Connect(function()
+			setMacHover(true)
+		end)
+		dot.MouseLeave:Connect(function()
+			setMacHover(false)
+		end)
+		dot.MouseButton1Click:Connect(onClick)
+		return dot
+	end
+
+	local macClose = makeMacDot(1, Color3.fromRGB(255, 95, 86), Color3.fromRGB(224, 68, 62), function()
+		Window:Destroy()
+	end)
+	local _, macCloseLines = makeVectorClose(macClose, Color3.fromRGB(76, 8, 5), 6, 1.2)
+	for _, l in ipairs(macCloseLines) do
+		l.BackgroundTransparency = 1
+		table.insert(macGlyphs, l)
+	end
+
+	local macMin = makeMacDot(2, Color3.fromRGB(255, 189, 46), Color3.fromRGB(222, 159, 30), function()
+		Window:Toggle(false)
+	end)
+	local macMinLine = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(6, 1.2),
+		BackgroundColor3 = Color3.fromRGB(110, 68, 6),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Parent = macMin,
+	}, {
+		create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+	})
+	table.insert(macGlyphs, macMinLine)
+
+	local macMax = makeMacDot(3, Color3.fromRGB(39, 201, 63), Color3.fromRGB(26, 170, 44), toggleExpandWindow)
+	local macPlusH = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(6, 1.2),
+		BackgroundColor3 = Color3.fromRGB(10, 74, 18),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Parent = macMax,
+	}, {
+		create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+	})
+	local macPlusV = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(1.2, 6),
+		BackgroundColor3 = Color3.fromRGB(10, 74, 18),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Parent = macMax,
+	}, {
+		create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+	})
+	table.insert(macGlyphs, macPlusH)
+	table.insert(macGlyphs, macPlusV)
+
+	function Window:SetControlStyle(style, instant)
+		local normalized = (string.lower(tostring(style or "")) == "macos") and "macOS" or "Windows 11"
+		self.ControlStyle = normalized
+		local isMac = (normalized == "macOS")
+		WinControls.Visible = not isMac
+		MacControls.Visible = isMac
+
+		local dur = instant and 0 or 0.22
+		if isMac then
+			tween(BrandHolder, dur, {
+				Position = UDim2.fromOffset(82, 0),
+				Size = UDim2.new(1, -96, 1, 0),
+			})
+		else
+			tween(BrandHolder, dur, {
+				Position = UDim2.fromOffset(14, 0),
+				Size = UDim2.new(1, -140, 1, 0),
+			})
+		end
+	end
+
+	Window:SetControlStyle(initialControlStyle, true)
 
 	local BodyFrame = create("Frame", {
 		Name = "BodyFrame",
-		Position = UDim2.fromOffset(0, 46),
-		Size = UDim2.new(1, 0, 1, -46),
+		Position = UDim2.fromOffset(0, topBarH),
+		Size = UDim2.new(1, 0, 1, -topBarH),
 		BackgroundTransparency = 1,
 		Parent = MainCanvas,
 	})
@@ -906,7 +1227,7 @@ function Nexora:CreateWindow(options)
 	local TabListLayout = create("UIListLayout", {
 		FillDirection = Enum.FillDirection.Vertical,
 		SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, 6),
+		Padding = UDim.new(0, 5),
 		Parent = TabScroll,
 	})
 
@@ -1036,7 +1357,7 @@ function Nexora:CreateWindow(options)
 			tween(MainStroke, 0.26, {
 				Color = Window.Theme.Border,
 				Thickness = 1.2,
-				Transparency = 0.15,
+				Transparency = 0.12,
 			})
 		end
 	end
@@ -1085,22 +1406,29 @@ function Nexora:CreateWindow(options)
 	end)
 
 	local function updateTabButtonLayout(tab, isHorizontal)
+		local active = (tab == Window._activeTab)
 		if isHorizontal then
-			tab._button.Size = UDim2.new(0, 0, 0, 32)
 			tab._button.AutomaticSize = Enum.AutomaticSize.X
-			tab._btnPadding.PaddingLeft = UDim.new(0, 12)
-			tab._btnPadding.PaddingRight = UDim.new(0, 12)
+			tab._button.Size = UDim2.new(0, 0, 0, 34)
+			tab._inner.AutomaticSize = Enum.AutomaticSize.X
+			tab._inner.Position = UDim2.fromOffset(0, 0)
+			tab._inner.Size = UDim2.new(0, 0, 1, 0)
+			tab._innerPad.PaddingLeft = UDim.new(0, 12)
+			tab._innerPad.PaddingRight = UDim.new(0, 14)
 			tab._indicator.AnchorPoint = Vector2.new(0.5, 1)
 			tab._indicator.Position = UDim2.new(0.5, 0, 1, -2)
-			tab._indicator.Size = tab == Window._activeTab and UDim2.new(0.6, 0, 0, 3) or UDim2.new(0, 0, 0, 3)
+			tab._indicator.Size = active and UDim2.new(0.55, 0, 0, 2.5) or UDim2.new(0, 0, 0, 2.5)
 		else
 			tab._button.AutomaticSize = Enum.AutomaticSize.None
-			tab._button.Size = UDim2.new(1, 0, 0, 34)
-			tab._btnPadding.PaddingLeft = UDim.new(0, 12)
-			tab._btnPadding.PaddingRight = UDim.new(0, 10)
+			tab._button.Size = UDim2.new(1, 0, 0, 36)
+			tab._inner.AutomaticSize = Enum.AutomaticSize.None
+			tab._inner.Position = UDim2.fromOffset(0, 0)
+			tab._inner.Size = UDim2.fromScale(1, 1)
+			tab._innerPad.PaddingLeft = UDim.new(0, 14)
+			tab._innerPad.PaddingRight = UDim.new(0, 10)
 			tab._indicator.AnchorPoint = Vector2.new(0, 0.5)
-			tab._indicator.Position = UDim2.new(0, 2, 0.5, 0)
-			tab._indicator.Size = tab == Window._activeTab and UDim2.fromOffset(3, 18) or UDim2.fromOffset(3, 0)
+			tab._indicator.Position = UDim2.new(0, 4, 0.5, 0)
+			tab._indicator.Size = active and UDim2.fromOffset(3, 18) or UDim2.fromOffset(3, 0)
 		end
 	end
 
@@ -1111,7 +1439,7 @@ function Nexora:CreateWindow(options)
 		self.TabPosition = pos
 		local dur = instant and 0 or 0.26
 		local isHorizontal = (pos == "Top" or pos == "Bottom")
-		local sidebarW = 172
+		local sidebarW = 180
 		local barH = 50
 
 		TabListLayout.FillDirection = isHorizontal and Enum.FillDirection.Horizontal or Enum.FillDirection.Vertical
@@ -1287,6 +1615,7 @@ function Nexora:CreateWindow(options)
 				version = Nexora.Version,
 				theme = self.ThemeName,
 				tabPosition = self.TabPosition,
+				controlStyle = self.ControlStyle,
 			},
 			flags = {},
 		}
@@ -1326,6 +1655,9 @@ function Nexora:CreateWindow(options)
 			end
 			if data.__meta.tabPosition then
 				self:SetTabPosition(data.__meta.tabPosition)
+			end
+			if data.__meta.controlStyle then
+				self:SetControlStyle(data.__meta.controlStyle)
 			end
 		end
 		local flagsData = data.flags or data
@@ -1402,27 +1734,27 @@ function Nexora:CreateWindow(options)
 			local active = (tab == targetTab)
 			if active then
 				tab._page.Visible = true
-				tab._page.Position = UDim2.fromOffset(0, 12)
-				tween(tab._page, 0.24, { Position = UDim2.fromOffset(0, 0) })
+				tab._page.Position = UDim2.fromOffset(0, 10)
+				tween(tab._page, 0.22, { Position = UDim2.fromOffset(0, 0) })
 				tween(tab._button, 0.2, { BackgroundColor3 = self.Theme.Element, BackgroundTransparency = 0 })
+				tween(tab._stroke, 0.2, { Transparency = 0.35 })
 				tween(tab._label, 0.2, { TextColor3 = self.Theme.Text })
-				if tab._icon then
-					tween(tab._icon, 0.2, { ImageColor3 = self.Theme.Accent })
-				end
+				tween(tab._icon, 0.2, { ImageColor3 = self.Theme.Accent })
+				tween(tab._iconDot, 0.2, { BackgroundColor3 = self.Theme.Accent, BackgroundTransparency = 0.1 })
 				if isHorizontal then
-					tween(tab._indicator, 0.24, { Size = UDim2.new(0.6, 0, 0, 3) })
+					tween(tab._indicator, 0.24, { Size = UDim2.new(0.55, 0, 0, 2.5) })
 				else
 					tween(tab._indicator, 0.24, { Size = UDim2.fromOffset(3, 18) })
 				end
 			else
 				tab._page.Visible = false
 				tween(tab._button, 0.2, { BackgroundColor3 = self.Theme.Sidebar, BackgroundTransparency = 1 })
+				tween(tab._stroke, 0.2, { Transparency = 1 })
 				tween(tab._label, 0.2, { TextColor3 = self.Theme.SubText })
-				if tab._icon then
-					tween(tab._icon, 0.2, { ImageColor3 = self.Theme.SubText })
-				end
+				tween(tab._icon, 0.2, { ImageColor3 = self.Theme.SubText })
+				tween(tab._iconDot, 0.2, { BackgroundColor3 = self.Theme.SubText, BackgroundTransparency = 0.55 })
 				if isHorizontal then
-					tween(tab._indicator, 0.18, { Size = UDim2.new(0, 0, 0, 3) })
+					tween(tab._indicator, 0.18, { Size = UDim2.new(0, 0, 0, 2.5) })
 				else
 					tween(tab._indicator, 0.18, { Size = UDim2.fromOffset(3, 0) })
 				end
@@ -1438,21 +1770,23 @@ function Nexora:CreateWindow(options)
 			tween(tab._button, 0.2, {
 				BackgroundColor3 = active and theme.Element or theme.Sidebar,
 			})
+			tween(tab._stroke, 0.2, { Color = theme.Border })
 			tween(tab._label, 0.2, {
 				TextColor3 = active and theme.Text or theme.SubText,
 			})
-			if tab._icon then
-				tween(tab._icon, 0.2, {
-					ImageColor3 = active and theme.Accent or theme.SubText,
-				})
-			end
+			tween(tab._icon, 0.2, {
+				ImageColor3 = active and theme.Accent or theme.SubText,
+			})
+			tween(tab._iconDot, 0.2, {
+				BackgroundColor3 = active and theme.Accent or theme.SubText,
+			})
 		end
 	end)
 
 	function Window:AddTab(cfg)
 		cfg = cfg or {}
 		local tabName = cfg.Name or ("Tab " .. tostring(#self.Tabs + 1))
-		local tabIcon = cfg.Icon
+		local tabIcon = cfg.Icon or ""
 
 		local Tab = {}
 
@@ -1463,31 +1797,35 @@ function Nexora:CreateWindow(options)
 			BackgroundColor3 = self.Theme.Sidebar,
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			Size = UDim2.new(1, 0, 0, 34),
+			Size = UDim2.new(1, 0, 0, 36),
 			LayoutOrder = #self.Tabs + 1,
 			Parent = TabScroll,
 		}, {
 			create("UICorner", { CornerRadius = UDim.new(0, 8) }),
 		})
 
-		local btnPadding = create("UIPadding", {
-			PaddingLeft = UDim.new(0, 12),
-			PaddingRight = UDim.new(0, 10),
+		local tabStroke = create("UIStroke", {
+			Color = self.Theme.Border,
+			Thickness = 1,
+			Transparency = 1,
 			Parent = tabBtn,
 		})
 
+		-- indicator stays outside inner padding so it never overlaps the icon slot or text
 		local indicator = bindTheme(create("Frame", {
 			Name = "Indicator",
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 2, 0.5, 0),
+			Position = UDim2.new(0, 4, 0.5, 0),
 			Size = UDim2.fromOffset(3, 0),
 			BorderSizePixel = 0,
+			ZIndex = 3,
 			Parent = tabBtn,
 		}, {
 			create("UICorner", { CornerRadius = UDim.new(1, 0) }),
 		}), { BackgroundColor3 = "Accent" })
 
 		local inner = create("Frame", {
+			Name = "Inner",
 			BackgroundTransparency = 1,
 			Size = UDim2.fromScale(1, 1),
 			Parent = tabBtn,
@@ -1496,21 +1834,52 @@ function Nexora:CreateWindow(options)
 				FillDirection = Enum.FillDirection.Horizontal,
 				VerticalAlignment = Enum.VerticalAlignment.Center,
 				SortOrder = Enum.SortOrder.LayoutOrder,
-				Padding = UDim.new(0, 8),
+				Padding = UDim.new(0, 10),
 			}),
 		})
 
-		local iconLabel = nil
-		if tabIcon and tabIcon ~= "" then
-			iconLabel = create("ImageLabel", {
-				BackgroundTransparency = 1,
-				Size = UDim2.fromOffset(16, 16),
-				Image = tabIcon,
-				ImageColor3 = self.Theme.SubText,
-				LayoutOrder = 1,
-				Parent = inner,
-			})
-		end
+		local innerPad = create("UIPadding", {
+			PaddingLeft = UDim.new(0, 14),
+			PaddingRight = UDim.new(0, 10),
+			Parent = inner,
+		})
+
+		-- fixed icon slot shifts tab labels cleanly so icons drop in without layout jump
+		local iconSlot = create("Frame", {
+			Name = "IconSlot",
+			BackgroundTransparency = 1,
+			Size = UDim2.fromOffset(18, 18),
+			LayoutOrder = 1,
+			Parent = inner,
+		})
+
+		local hasIcon = type(tabIcon) == "string" and tabIcon ~= ""
+
+		local iconLabel = create("ImageLabel", {
+			Name = "Icon",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(16, 16),
+			BackgroundTransparency = 1,
+			Image = tabIcon,
+			ImageColor3 = self.Theme.SubText,
+			Visible = hasIcon,
+			Parent = iconSlot,
+		})
+
+		local iconDot = create("Frame", {
+			Name = "PlaceholderDot",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(5, 5),
+			BackgroundColor3 = self.Theme.SubText,
+			BackgroundTransparency = 0.55,
+			BorderSizePixel = 0,
+			Visible = not hasIcon,
+			Parent = iconSlot,
+		}, {
+			create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		})
 
 		local textLabel = create("TextLabel", {
 			BackgroundTransparency = 1,
@@ -1550,11 +1919,21 @@ function Nexora:CreateWindow(options)
 		bindTheme(page, { ScrollBarImageColor3 = "Border" })
 
 		Tab._button = tabBtn
-		Tab._btnPadding = btnPadding
+		Tab._stroke = tabStroke
+		Tab._inner = inner
+		Tab._innerPad = innerPad
 		Tab._indicator = indicator
 		Tab._icon = iconLabel
+		Tab._iconDot = iconDot
 		Tab._label = textLabel
 		Tab._page = page
+
+		function Tab:SetIcon(assetId)
+			local valid = type(assetId) == "string" and assetId ~= ""
+			iconLabel.Image = valid and assetId or ""
+			iconLabel.Visible = valid
+			iconDot.Visible = not valid
+		end
 
 		tabBtn.MouseEnter:Connect(function()
 			if Window._activeTab ~= Tab then
@@ -1586,12 +1965,12 @@ function Nexora:CreateWindow(options)
 		function Tab:AddSection(sCfg)
 			sCfg = sCfg or {}
 			local secName = sCfg.Name or "Section"
-			local secIcon = sCfg.Icon
+			local secIcon = sCfg.Icon or ""
 			local collapsible = sCfg.Collapsible ~= false
 			local isOpen = sCfg.DefaultOpen ~= false
 
 			sectionCount += 1
-			local headerH = 36
+			local headerH = 38
 
 			local secFrame = bindTheme(create("Frame", {
 				Name = "Section_" .. secName,
@@ -1606,7 +1985,7 @@ function Nexora:CreateWindow(options)
 
 			bindTheme(create("UIStroke", {
 				Thickness = 1,
-				Transparency = 0.35,
+				Transparency = 0.3,
 				Parent = secFrame,
 			}), { Color = "Border" })
 
@@ -1633,7 +2012,7 @@ function Nexora:CreateWindow(options)
 				}),
 			})
 
-			if secIcon and secIcon ~= "" then
+			if secIcon ~= "" then
 				bindTheme(create("ImageLabel", {
 					BackgroundTransparency = 1,
 					Size = UDim2.fromOffset(15, 15),
@@ -1666,24 +2045,18 @@ function Nexora:CreateWindow(options)
 
 			local chevron = nil
 			if collapsible then
-				chevron = bindTheme(create("TextLabel", {
-					AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.new(1, -12, 0.5, 0),
-					Size = UDim2.fromOffset(20, 20),
-					BackgroundTransparency = 1,
-					Font = Enum.Font.GothamBold,
-					Text = "v",
-					TextSize = 11,
-					Rotation = isOpen and 0 or -90,
-					Parent = headerBtn,
-				}), { TextColor3 = "SubText" })
+				local chevLines
+				chevron, chevLines = makeVectorChevron(headerBtn, Window.Theme.SubText, 14, isOpen and 0 or -90)
+				for _, line in ipairs(chevLines) do
+					bindTheme(line, { BackgroundColor3 = "SubText" })
+				end
 			end
 
 			local secDivider = bindTheme(create("Frame", {
 				Position = UDim2.fromOffset(10, headerH - 1),
 				Size = UDim2.new(1, -20, 0, 1),
 				BorderSizePixel = 0,
-				BackgroundTransparency = isOpen and 0.4 or 1,
+				BackgroundTransparency = isOpen and 0.45 or 1,
 				Parent = secFrame,
 			}), { BackgroundColor3 = "Border" })
 
@@ -1718,9 +2091,10 @@ function Nexora:CreateWindow(options)
 				end
 			end
 
+			-- direct height sync tracks child dropdown and picker tweens at full frame rate
 			itemLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
 				if isOpen then
-					syncSectionHeight(false)
+					syncSectionHeight(true)
 				end
 			end)
 
@@ -1732,7 +2106,7 @@ function Nexora:CreateWindow(options)
 				end
 				isOpen = openState == true
 				syncSectionHeight(false)
-				tween(secDivider, 0.2, { BackgroundTransparency = isOpen and 0.4 or 1 })
+				tween(secDivider, 0.2, { BackgroundTransparency = isOpen and 0.45 or 1 })
 				if chevron then
 					tween(chevron, 0.22, { Rotation = isOpen and 0 or -90 })
 				end
@@ -1792,14 +2166,20 @@ function Nexora:CreateWindow(options)
 					create("UIPadding", {
 						PaddingTop = UDim.new(0, 9),
 						PaddingBottom = UDim.new(0, 9),
-						PaddingLeft = UDim.new(0, 11),
-						PaddingRight = UDim.new(0, 11),
+						PaddingLeft = UDim.new(0, 12),
+						PaddingRight = UDim.new(0, 12),
 					}),
 					create("UIListLayout", {
 						SortOrder = Enum.SortOrder.LayoutOrder,
 						Padding = UDim.new(0, 3),
 					}),
 				}), { BackgroundColor3 = "Element" })
+
+				bindTheme(create("UIStroke", {
+					Thickness = 1,
+					Transparency = 0.55,
+					Parent = box,
+				}), { Color = "Border" })
 
 				local pTitle = bindTheme(create("TextLabel", {
 					BackgroundTransparency = 1,
@@ -1844,7 +2224,7 @@ function Nexora:CreateWindow(options)
 				local btn = bindTheme(create("TextButton", {
 					Text = "",
 					AutoButtonColor = false,
-					Size = UDim2.new(1, 0, 0, bDesc and 44 or 34),
+					Size = UDim2.new(1, 0, 0, bDesc and 46 or 36),
 					BorderSizePixel = 0,
 					LayoutOrder = nextOrder(),
 					Parent = itemHolder,
@@ -1854,14 +2234,14 @@ function Nexora:CreateWindow(options)
 
 				local stroke = bindTheme(create("UIStroke", {
 					Thickness = 1,
-					Transparency = 0.5,
+					Transparency = 0.55,
 					Parent = btn,
 				}), { Color = "Border" })
 
 				bindTheme(create("TextLabel", {
 					BackgroundTransparency = 1,
-					Position = UDim2.fromOffset(12, bDesc and 6 or 0),
-					Size = UDim2.new(1, -46, 0, bDesc and 16 or 34),
+					Position = UDim2.fromOffset(12, bDesc and 7 or 0),
+					Size = UDim2.new(1, -46, 0, bDesc and 16 or 36),
 					Font = Enum.Font.GothamMedium,
 					Text = bName,
 					TextSize = 12,
@@ -1872,7 +2252,7 @@ function Nexora:CreateWindow(options)
 				if bDesc then
 					bindTheme(create("TextLabel", {
 						BackgroundTransparency = 1,
-						Position = UDim2.fromOffset(12, 23),
+						Position = UDim2.fromOffset(12, 24),
 						Size = UDim2.new(1, -46, 0, 14),
 						Font = Enum.Font.Gotham,
 						Text = bDesc,
@@ -1882,26 +2262,24 @@ function Nexora:CreateWindow(options)
 					}), { TextColor3 = "SubText" })
 				end
 
-				local arrow = bindTheme(create("TextLabel", {
-					AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.new(1, -12, 0.5, 0),
-					Size = UDim2.fromOffset(18, 18),
-					BackgroundTransparency = 1,
-					Font = Enum.Font.GothamBold,
-					Text = ">",
-					TextSize = 12,
-					Parent = btn,
-				}), { TextColor3 = "SubText" })
+				local _, arrowLines = makeVectorChevron(btn, Window.Theme.SubText, 12, -90)
+				for _, line in ipairs(arrowLines) do
+					bindTheme(line, { BackgroundColor3 = "SubText" })
+				end
 
 				btn.MouseEnter:Connect(function()
 					tween(btn, 0.15, { BackgroundColor3 = Window.Theme.ElementHover })
-					tween(stroke, 0.15, { Color = Window.Theme.Accent, Transparency = 0.3 })
-					tween(arrow, 0.15, { TextColor3 = Window.Theme.Accent })
+					tween(stroke, 0.15, { Color = Window.Theme.Accent, Transparency = 0.25 })
+					for _, line in ipairs(arrowLines) do
+						tween(line, 0.15, { BackgroundColor3 = Window.Theme.Accent })
+					end
 				end)
 				btn.MouseLeave:Connect(function()
 					tween(btn, 0.15, { BackgroundColor3 = Window.Theme.Element })
-					tween(stroke, 0.15, { Color = Window.Theme.Border, Transparency = 0.5 })
-					tween(arrow, 0.15, { TextColor3 = Window.Theme.SubText })
+					tween(stroke, 0.15, { Color = Window.Theme.Border, Transparency = 0.55 })
+					for _, line in ipairs(arrowLines) do
+						tween(line, 0.15, { BackgroundColor3 = Window.Theme.SubText })
+					end
 				end)
 				btn.MouseButton1Click:Connect(function()
 					tween(btn, 0.08, { BackgroundColor3 = Window.Theme.Accent })
@@ -1926,13 +2304,19 @@ function Nexora:CreateWindow(options)
 				local row = bindTheme(create("TextButton", {
 					Text = "",
 					AutoButtonColor = false,
-					Size = UDim2.new(1, 0, 0, 34),
+					Size = UDim2.new(1, 0, 0, 36),
 					BorderSizePixel = 0,
 					LayoutOrder = nextOrder(),
 					Parent = itemHolder,
 				}, {
 					create("UICorner", { CornerRadius = UDim.new(0, 8) }),
 				}), { BackgroundColor3 = "Element" })
+
+				local stroke = bindTheme(create("UIStroke", {
+					Thickness = 1,
+					Transparency = 0.55,
+					Parent = row,
+				}), { Color = "Border" })
 
 				bindTheme(create("TextLabel", {
 					BackgroundTransparency = 1,
@@ -1995,9 +2379,11 @@ function Nexora:CreateWindow(options)
 
 				row.MouseEnter:Connect(function()
 					tween(row, 0.15, { BackgroundColor3 = Window.Theme.ElementHover })
+					tween(stroke, 0.15, { Transparency = 0.3 })
 				end)
 				row.MouseLeave:Connect(function()
 					tween(row, 0.15, { BackgroundColor3 = Window.Theme.Element })
+					tween(stroke, 0.15, { Transparency = 0.55 })
 				end)
 				row.MouseButton1Click:Connect(function()
 					ctrl:Set(not value)
@@ -2021,7 +2407,7 @@ function Nexora:CreateWindow(options)
 				local cb = slCfg.Callback
 
 				local box = bindTheme(create("Frame", {
-					Size = UDim2.new(1, 0, 0, 48),
+					Size = UDim2.new(1, 0, 0, 50),
 					BorderSizePixel = 0,
 					LayoutOrder = nextOrder(),
 					Parent = itemHolder,
@@ -2029,10 +2415,16 @@ function Nexora:CreateWindow(options)
 					create("UICorner", { CornerRadius = UDim.new(0, 8) }),
 				}), { BackgroundColor3 = "Element" })
 
+				bindTheme(create("UIStroke", {
+					Thickness = 1,
+					Transparency = 0.55,
+					Parent = box,
+				}), { Color = "Border" })
+
 				bindTheme(create("TextLabel", {
 					BackgroundTransparency = 1,
-					Position = UDim2.fromOffset(12, 6),
-					Size = UDim2.new(1, -90, 0, 16),
+					Position = UDim2.fromOffset(12, 7),
+					Size = UDim2.new(1, -94, 0, 16),
 					Font = Enum.Font.GothamMedium,
 					Text = slName,
 					TextSize = 12,
@@ -2043,8 +2435,8 @@ function Nexora:CreateWindow(options)
 				local valLabel = bindTheme(create("TextLabel", {
 					BackgroundTransparency = 1,
 					AnchorPoint = Vector2.new(1, 0),
-					Position = UDim2.new(1, -12, 0, 6),
-					Size = UDim2.fromOffset(76, 16),
+					Position = UDim2.new(1, -12, 0, 7),
+					Size = UDim2.fromOffset(80, 16),
 					Font = Enum.Font.GothamBold,
 					Text = formatNumber(value, step) .. suffix,
 					TextSize = 12,
@@ -2056,15 +2448,16 @@ function Nexora:CreateWindow(options)
 					Text = "",
 					AutoButtonColor = false,
 					BackgroundTransparency = 1,
-					Position = UDim2.fromOffset(12, 24),
+					Position = UDim2.fromOffset(12, 26),
 					Size = UDim2.new(1, -24, 0, 18),
 					Parent = box,
 				})
 
+				-- inset track by thumb radius so the knob stays inside the card at 0 and 100 percent
 				local barBg = bindTheme(create("Frame", {
 					AnchorPoint = Vector2.new(0, 0.5),
-					Position = UDim2.fromScale(0, 0.5),
-					Size = UDim2.new(1, 0, 0, 5),
+					Position = UDim2.new(0, 7, 0.5, 0),
+					Size = UDim2.new(1, -14, 0, 5),
 					BorderSizePixel = 0,
 					Parent = barHit,
 				}, {
@@ -2091,6 +2484,12 @@ function Nexora:CreateWindow(options)
 				}, {
 					create("UICorner", { CornerRadius = UDim.new(1, 0) }),
 				})
+
+				local thumbStroke = bindTheme(create("UIStroke", {
+					Thickness = 1.5,
+					Transparency = 0.65,
+					Parent = thumb,
+				}), { Color = "Accent" })
 
 				local ctrl = {}
 				function ctrl:Get()
@@ -2123,7 +2522,8 @@ function Nexora:CreateWindow(options)
 				barHit.InputBegan:Connect(function(input)
 					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 						sliding = true
-						tween(thumb, 0.12, { Size = UDim2.fromOffset(15, 15) })
+						tween(thumb, 0.12, { Size = UDim2.fromOffset(14, 14) })
+						tween(thumbStroke, 0.12, { Transparency = 0.15 })
 						applyFromInput(input)
 					end
 				end)
@@ -2138,6 +2538,7 @@ function Nexora:CreateWindow(options)
 					if sliding and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
 						sliding = false
 						tween(thumb, 0.14, { Size = UDim2.fromOffset(12, 12) })
+						tween(thumbStroke, 0.14, { Transparency = 0.65 })
 					end
 				end)
 
@@ -2165,7 +2566,7 @@ function Nexora:CreateWindow(options)
 				end
 
 				local expanded = false
-				local closedH = 34
+				local closedH = 36
 
 				local box = bindTheme(create("Frame", {
 					Size = UDim2.new(1, 0, 0, closedH),
@@ -2176,6 +2577,12 @@ function Nexora:CreateWindow(options)
 				}, {
 					create("UICorner", { CornerRadius = UDim.new(0, 8) }),
 				}), { BackgroundColor3 = "Element" })
+
+				local boxStroke = bindTheme(create("UIStroke", {
+					Thickness = 1,
+					Transparency = 0.55,
+					Parent = box,
+				}), { Color = "Border" })
 
 				local head = create("TextButton", {
 					Text = "",
@@ -2188,7 +2595,7 @@ function Nexora:CreateWindow(options)
 				bindTheme(create("TextLabel", {
 					BackgroundTransparency = 1,
 					Position = UDim2.fromOffset(12, 0),
-					Size = UDim2.new(0.52, -12, 1, 0),
+					Size = UDim2.new(0.5, -12, 1, 0),
 					Font = Enum.Font.GothamMedium,
 					Text = dName,
 					TextSize = 12,
@@ -2200,8 +2607,8 @@ function Nexora:CreateWindow(options)
 				local currentLbl = bindTheme(create("TextLabel", {
 					BackgroundTransparency = 1,
 					AnchorPoint = Vector2.new(1, 0),
-					Position = UDim2.new(1, -28, 0, 0),
-					Size = UDim2.new(0.45, -16, 1, 0),
+					Position = UDim2.new(1, -30, 0, 0),
+					Size = UDim2.new(0.46, -16, 1, 0),
 					Font = Enum.Font.Gotham,
 					Text = "",
 					TextSize = 11,
@@ -2210,16 +2617,10 @@ function Nexora:CreateWindow(options)
 					Parent = head,
 				}), { TextColor3 = "SubText" })
 
-				local dropArrow = bindTheme(create("TextLabel", {
-					AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.new(1, -10, 0.5, 0),
-					Size = UDim2.fromOffset(16, 16),
-					BackgroundTransparency = 1,
-					Font = Enum.Font.GothamBold,
-					Text = "v",
-					TextSize = 10,
-					Parent = head,
-				}), { TextColor3 = "SubText" })
+				local dropArrow, dropLines = makeVectorChevron(head, Window.Theme.SubText, 12, 0)
+				for _, line in ipairs(dropLines) do
+					bindTheme(line, { BackgroundColor3 = "SubText" })
+				end
 
 				local listScroll = create("ScrollingFrame", {
 					Position = UDim2.fromOffset(6, closedH + 2),
@@ -2280,6 +2681,10 @@ function Nexora:CreateWindow(options)
 					listScroll.Size = UDim2.new(1, -12, 0, listH)
 					tween(box, 0.22, { Size = UDim2.new(1, 0, 0, expanded and (closedH + listH + 8) or closedH) })
 					tween(dropArrow, 0.2, { Rotation = expanded and 180 or 0 })
+					tween(boxStroke, 0.2, {
+						Color = expanded and Window.Theme.Accent or Window.Theme.Border,
+						Transparency = expanded and 0.3 or 0.55,
+					})
 				end
 
 				local ctrl = {}
@@ -2399,13 +2804,19 @@ function Nexora:CreateWindow(options)
 				local cb = iCfg.Callback
 
 				local box = bindTheme(create("Frame", {
-					Size = UDim2.new(1, 0, 0, 36),
+					Size = UDim2.new(1, 0, 0, 38),
 					BorderSizePixel = 0,
 					LayoutOrder = nextOrder(),
 					Parent = itemHolder,
 				}, {
 					create("UICorner", { CornerRadius = UDim.new(0, 8) }),
 				}), { BackgroundColor3 = "Element" })
+
+				bindTheme(create("UIStroke", {
+					Thickness = 1,
+					Transparency = 0.55,
+					Parent = box,
+				}), { Color = "Border" })
 
 				bindTheme(create("TextLabel", {
 					BackgroundTransparency = 1,
@@ -2422,7 +2833,7 @@ function Nexora:CreateWindow(options)
 				local inputFrame = bindTheme(create("Frame", {
 					AnchorPoint = Vector2.new(1, 0.5),
 					Position = UDim2.new(1, -8, 0.5, 0),
-					Size = UDim2.new(0.52, -8, 0, 24),
+					Size = UDim2.new(0.52, -8, 0, 26),
 					BorderSizePixel = 0,
 					Parent = box,
 				}, {
@@ -2431,7 +2842,7 @@ function Nexora:CreateWindow(options)
 
 				local inputStroke = bindTheme(create("UIStroke", {
 					Thickness = 1,
-					Transparency = 0.4,
+					Transparency = 0.35,
 					Parent = inputFrame,
 				}), { Color = "Border" })
 
@@ -2464,7 +2875,7 @@ function Nexora:CreateWindow(options)
 					tween(inputStroke, 0.16, { Color = Window.Theme.Accent, Transparency = 0.1 })
 				end)
 				textBox.FocusLost:Connect(function()
-					tween(inputStroke, 0.16, { Color = Window.Theme.Border, Transparency = 0.4 })
+					tween(inputStroke, 0.16, { Color = Window.Theme.Border, Transparency = 0.35 })
 					local txt = textBox.Text
 					if numeric then
 						txt = txt:gsub("[^%d%.%-]", "")
@@ -2494,13 +2905,19 @@ function Nexora:CreateWindow(options)
 				local activeState = false
 
 				local row = bindTheme(create("Frame", {
-					Size = UDim2.new(1, 0, 0, 34),
+					Size = UDim2.new(1, 0, 0, 36),
 					BorderSizePixel = 0,
 					LayoutOrder = nextOrder(),
 					Parent = itemHolder,
 				}, {
 					create("UICorner", { CornerRadius = UDim.new(0, 8) }),
 				}), { BackgroundColor3 = "Element" })
+
+				bindTheme(create("UIStroke", {
+					Thickness = 1,
+					Transparency = 0.55,
+					Parent = row,
+				}), { Color = "Border" })
 
 				bindTheme(create("TextLabel", {
 					BackgroundTransparency = 1,
@@ -2526,6 +2943,12 @@ function Nexora:CreateWindow(options)
 				}, {
 					create("UICorner", { CornerRadius = UDim.new(0, 6) }),
 				}), { BackgroundColor3 = "Surface", TextColor3 = "Accent" })
+
+				local keyStroke = bindTheme(create("UIStroke", {
+					Thickness = 1,
+					Transparency = 0.45,
+					Parent = keyBtn,
+				}), { Color = "Border" })
 
 				local kbEntry = {
 					Key = currentKey,
@@ -2579,6 +3002,7 @@ function Nexora:CreateWindow(options)
 					listening = true
 					Window._listeningKeybind = true
 					keyBtn.Text = "..."
+					tween(keyStroke, 0.14, { Color = Window.Theme.Accent, Transparency = 0.1 })
 				end)
 
 				connect(UserInputService.InputBegan, function(input)
@@ -2587,6 +3011,7 @@ function Nexora:CreateWindow(options)
 					end
 					if input.UserInputType == Enum.UserInputType.Keyboard then
 						listening = false
+						tween(keyStroke, 0.14, { Color = Window.Theme.Border, Transparency = 0.45 })
 						task.defer(function()
 							Window._listeningKeybind = false
 						end)
@@ -2612,8 +3037,8 @@ function Nexora:CreateWindow(options)
 				local cb = cCfg.Callback
 				local h, s, v = Color3.toHSV(currentColor)
 				local expanded = false
-				local closedH = 34
-				local openH = 192
+				local closedH = 36
+				local openH = 194
 
 				local box = bindTheme(create("Frame", {
 					Size = UDim2.new(1, 0, 0, closedH),
@@ -2624,6 +3049,12 @@ function Nexora:CreateWindow(options)
 				}, {
 					create("UICorner", { CornerRadius = UDim.new(0, 8) }),
 				}), { BackgroundColor3 = "Element" })
+
+				local boxStroke = bindTheme(create("UIStroke", {
+					Thickness = 1,
+					Transparency = 0.55,
+					Parent = box,
+				}), { Color = "Border" })
 
 				local head = create("TextButton", {
 					Text = "",
@@ -2866,6 +3297,10 @@ function Nexora:CreateWindow(options)
 				head.MouseButton1Click:Connect(function()
 					expanded = not expanded
 					tween(box, 0.22, { Size = UDim2.new(1, 0, 0, expanded and openH or closedH) })
+					tween(boxStroke, 0.2, {
+						Color = expanded and Window.Theme.Accent or Window.Theme.Border,
+						Transparency = expanded and 0.3 or 0.55,
+					})
 				end)
 
 				if flag then
@@ -2899,6 +3334,15 @@ function Nexora:CreateWindow(options)
 			Default = self.ThemeName,
 			Callback = function(selectedTheme)
 				self:SetTheme(selectedTheme)
+			end,
+		})
+
+		appearance:AddDropdown({
+			Name = "Window Controls",
+			Options = { "Windows 11", "macOS" },
+			Default = self.ControlStyle,
+			Callback = function(style)
+				self:SetControlStyle(style)
 			end,
 		})
 
@@ -3217,7 +3661,7 @@ function Nexora:CreateWindow(options)
 				Name = "KeyGate",
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromOffset(380, 218),
+				Size = UDim2.fromOffset(384, 220),
 				BackgroundTransparency = 1,
 				ZIndex = 50,
 				Parent = ScreenGui,
@@ -3265,17 +3709,32 @@ function Nexora:CreateWindow(options)
 			local keyClose = bindTheme(create("TextButton", {
 				AnchorPoint = Vector2.new(1, 0),
 				Position = UDim2.new(1, -14, 0, 14),
-				Size = UDim2.fromOffset(24, 24),
-				Font = Enum.Font.GothamBold,
-				Text = "X",
-				TextSize = 11,
+				Size = UDim2.fromOffset(26, 26),
+				Text = "",
 				AutoButtonColor = false,
 				BorderSizePixel = 0,
 				Parent = keyCard,
 			}, {
 				create("UICorner", { CornerRadius = UDim.new(0, 6) }),
-			}), { BackgroundColor3 = "Element", TextColor3 = "SubText" })
+			}), { BackgroundColor3 = "Element" })
 
+			local _, keyCloseLines = makeVectorClose(keyClose, Window.Theme.SubText, 10, 1.4)
+			for _, l in ipairs(keyCloseLines) do
+				bindTheme(l, { BackgroundColor3 = "SubText" })
+			end
+
+			keyClose.MouseEnter:Connect(function()
+				tween(keyClose, 0.14, { BackgroundColor3 = Color3.fromRGB(196, 43, 28) })
+				for _, l in ipairs(keyCloseLines) do
+					tween(l, 0.14, { BackgroundColor3 = Color3.fromRGB(255, 255, 255) })
+				end
+			end)
+			keyClose.MouseLeave:Connect(function()
+				tween(keyClose, 0.14, { BackgroundColor3 = Window.Theme.Element })
+				for _, l in ipairs(keyCloseLines) do
+					tween(l, 0.14, { BackgroundColor3 = Window.Theme.SubText })
+				end
+			end)
 			keyClose.MouseButton1Click:Connect(function()
 				Window:Destroy()
 			end)
